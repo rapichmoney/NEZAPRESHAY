@@ -47,6 +47,33 @@ test('native errors, including authorization failures, propagate as the same err
   const error = Error('official authorization failure'), h = harness({ error });
   await assert.rejects(h.resource.getFileInfo({ trackId: '123' }), value => value === error); assert.equal(h.calls.length, 0);
 });
+
+test('explicit external playback uses the public catalog without invoking or rewriting native authorization', async () => {
+  const h = harness({ error: Error('official unavailable') });
+  assert.equal(await h.runtime.externalAudio('123'), 'blob:music-application://desktop/test');
+  assert.equal(h.nativeCalls.length, 0);
+  assert.equal(h.calls[0][1].credentials, 'omit');
+  assert.equal(h.runtime.trackStatus('123'), null);
+  assert.equal(h.runtime.snapshot().replacements, 0);
+  assert.equal(h.runtime.markExternal('123', 'blob:unrelated'), false);
+  assert.equal(h.runtime.trackStatus('123'), null);
+  assert.equal(h.runtime.markExternal('123', 'blob:music-application://desktop/test'), true);
+  assert.equal(h.runtime.trackStatus('123'), 'replace');
+  await assert.rejects(h.resource.getFileInfo({ trackId: '123' }), /official unavailable/);
+});
+
+test('external playback rejects unknown IDs, cancellation and non-audio sources', async () => {
+  const h = harness();
+  assert.equal(await h.runtime.externalAudio('999'), null);
+  const controller = new AbortController(); controller.abort();
+  assert.equal(await h.runtime.externalAudio('123', controller.signal), null);
+  assert.equal(h.calls.length, 0);
+  const invalid = harness({ fetcher: async target => {
+    const response = new Response('<html>unavailable</html>');
+    Object.defineProperty(response, 'url', { value: target }); return response;
+  } });
+  assert.equal(await invalid.runtime.externalAudio('123'), null);
+});
 for (const result of [{ error: 'subscription' }, { downloadInfo: { ...nativeInfo(), error: 'unavailable' } }, { downloadInfo: nativeInfo('999') }, { downloadInfo: { ...nativeInfo(), urls: [] } }, { downloadInfo: { ...nativeInfo(), transport: 'other' } }, null]) {
   test('unplayable or incompatible official response stays unchanged: ' + JSON.stringify(result), async () => {
     const h = harness({ result: result || { unsupported: true } }); assert.equal(await h.resource.getFileInfo({ trackId: '123' }), h.original); assert.equal(h.calls.length, 0);

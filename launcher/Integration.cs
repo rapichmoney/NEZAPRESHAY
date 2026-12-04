@@ -46,6 +46,7 @@ internal static class Integration
             var start = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + temporary + "\"" + (uninstall ? " -Remove" : ""));
             start.UseShellExecute = false; start.CreateNoWindow = true; start.RedirectStandardOutput = true; start.RedirectStandardError = true;
             start.EnvironmentVariables["YMSP_INSTALLED_EXE"] = Exe;
+            start.EnvironmentVariables["YMSP_VERSION"] = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
             start.EnvironmentVariables["YMSP_OFFICIAL_EXE"] = Path.Combine(music, "Яндекс Музыка.exe");
             start.StandardOutputEncoding = Encoding.UTF8; start.StandardErrorEncoding = Encoding.UTF8;
             using (var process = Process.Start(start))

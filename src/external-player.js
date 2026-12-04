@@ -1,0 +1,159 @@
+(function installExternalPlayer() {
+  'use strict';
+  if (!/^music-application:\/\/desktop(?:\/|$)/.test(location.href) || window.__ymspExternalPlayerInstalled) return;
+  window.__ymspExternalPlayerInstalled = true;
+  const factories = new WeakSet(), providers = new WeakSet(), externalEntities = new WeakSet();
+  let busy = false;
+  function inspect(element) {
+    const key = element && Object.keys(element).find(key => key.startsWith('__reactFiber'));
+    let track, params, root, controller;
+    for (let fiber = key && element[key], depth = 0; fiber && depth < 100; fiber = fiber.return, depth++) {
+      track ||= fiber.memoizedProps?.track;
+      params ||= fiber.memoizedProps?.playContextParams;
+      for (let context = fiber.dependencies?.firstContext; context; context = context.next) {
+        const value = context.memoizedValue;
+        if (value?.sonataState && value?.playlist) root = value;
+        if (value?.factory?.createEntity && value?.playbackController) controller ||= value;
+      }
+    }
+    return { track, params, root, controller };
+  }
+  function prepare(entity) {
+    const data = entity?.data;
+    if (data?.type === 'music' && data.meta?.available === false && globalThis.__ymSongPatch?.hasTrack?.(data.meta.id)) {
+      // Only the external entity copy is available; saved library and server responses stay intact.
+      entity.entityData = { ...data, meta: { ...data.meta, available: true }, __ymspExternal: true };
+      externalEntities.add(entity);
+    } else if (data?.__ymspExternal) externalEntities.add(entity);
+    return entity;
+  }
+  function patchProvider(provider) {
+    if (!provider?.createMediaSource || providers.has(provider)) return;
+    providers.add(provider);
+    const single = provider.getMediaSource, batch = provider.getMediaSourceBatch;
+    provider.getMediaSource = async function (request) {
+      const entity = request.entity;
+      if (!externalEntities.has(entity)) return Reflect.apply(single, this, arguments);
+      const id = entity.data.meta.id;
+      const url = await globalThis.__ymSongPatch.externalAudio(id, request.signal);
+      if (!url) throw Error('UNCENSORED: внешняя запись недоступна');
+      const source = this.createMediaSource({ downloadInfo: { trackId: id, codec: 'mp3', transport: 'raw', urls: [url], quality: 'hq', bitrate: 320, __ymsp: 1 }, trackId: id, quality: 'hq', codecs: ['mp3'] });
+      entity.mediaSourceData = source; entity.expectedQuality = 'hq';
+      globalThis.__ymSongPatch.markExternal(id, url);
+      return source;
+    };
+    if (typeof batch === 'function') provider.getMediaSourceBatch = async function (request) {
+      const external = request.entities.filter(entity => externalEntities.has(entity));
+      if (!external.length) return Reflect.apply(batch, this, arguments);
+      const normal = request.entities.filter(entity => !externalEntities.has(entity));
+      const result = normal.length ? await Reflect.apply(batch, this, [{ ...request, entities: normal }]) : [];
+      for (const entity of external) {
+        try { const source = await this.getMediaSource({ ...request, entity }); result.push(source.data); }
+        catch { /* An unavailable preload must not break other entries in the native queue. */ }
+      }
+      return result;
+    };
+  }
+  function connect(controller) {
+    if (!controller) return null;
+    const factory = controller.factory;
+    if (!factories.has(factory)) {
+      const create = factory.createEntity;
+      factory.createEntity = function () { return prepare(Reflect.apply(create, this, arguments)); };
+      factories.add(factory);
+    }
+    let playback;
+    try { playback = controller.playbackController.getPlayback('MAIN'); } catch { return null; }
+    if (!playback) return null;
+    const media = playback.mediaController.currentMediaPlayer?.value;
+    const registered = Object.values(playback.mediaController.mediaPlayersStore?.value || {});
+    for (const item of [media, ...registered]) {
+      for (const player of [item, item?.firstMediaPlayer, item?.secondMediaPlayer]) patchProvider(player?.mediaProvider?.getFileInfoProvider);
+    }
+    for (const pair of playback.state.queueState.entityList.value) prepare(pair.entity);
+    return playback;
+  }
+  async function play(row) {
+    if (busy) return;
+    const { track, params, controller } = inspect(row);
+    const playback = connect(controller);
+    if (!playback || !track || !params?.entitiesData || !params.contextData) return;
+    busy = true; row.setAttribute('aria-busy', 'true');
+    try {
+      const meta = { ...JSON.parse(JSON.stringify(track)), available: true };
+      const entitiesData = params.entitiesData.map(data => String(data.meta.id).split(':')[0] === String(track.id)
+        ? { type: 'music', meta, __ymspExternal: true } : data);
+      const context = controller.factory.createContext({ data: params.contextData });
+      await playback.playContext({ context, entitiesData, queueParams: params.queueParams, loadContextMeta: params.loadContextMeta });
+    } catch { row.title = 'Не удалось загрузить внешнюю запись. Попробуй ещё раз.'; }
+    finally { busy = false; row.removeAttribute('aria-busy'); }
+  }
+  function restoreCover(row, track) {
+    const cover = row.querySelector('[data-test-id="PLAY_BUTTON_WITH_COVER"] > div');
+    if (!cover || cover.querySelector('img')) return;
+    const uri = track.coverUri || track.albums?.[0]?.coverUri;
+    if (!uri) return;
+    let url;
+    try {
+      url = new URL((uri.startsWith('https://') ? uri : 'https://' + uri).replace('%%', '100x100'));
+      if (url.protocol !== 'https:' || !url.hostname.endsWith('.yandex.net') || url.username || url.password) return;
+    } catch { return; }
+    const image = document.createElement('img');
+    image.dataset.ymspRestoredCover = ''; image.src = url.href; image.alt = track.title;
+    image.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:4px;pointer-events:none';
+    cover.style.position = 'relative'; cover.append(image);
+  }
+  function refresh() {
+    const patch = globalThis.__ymSongPatch;
+    if (!patch?.externalAudio || !patch?.hasTrack) return;
+    const info = inspect(document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"] button'));
+    const playback = connect(info.controller);
+    const current = playback?.state.queueState.currentEntity.value?.entity;
+    const external = !!current && externalEntities.has(current);
+    for (const button of document.querySelectorAll('[data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="LIKE_BUTTON"], [data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="DISLIKE_BUTTON"]')) {
+      if (external) {
+        if (!button.hasAttribute('data-ymsp-disabled-like')) button.dataset.ymspDisabledLike = String(button.disabled);
+        button.disabled = true; button.title = 'Для внешней записи недоступно';
+      } else if (button.hasAttribute('data-ymsp-disabled-like')) {
+        button.disabled = button.dataset.ymspDisabledLike === 'true'; button.removeAttribute('title'); delete button.dataset.ymspDisabledLike;
+      }
+    }
+    for (const row of document.querySelectorAll('[data-test-id="TRACK_PLAYLIST"]')) {
+      const { track } = inspect(row);
+      const container = row.querySelector('[class*="Meta_titleContainer"]');
+      if (!container) continue;
+      const existing = container.querySelector('[data-ymsp-external-mark]');
+      if (!track || track.isAvailable !== false || !patch.hasTrack(track.id)) { existing?.remove(); continue; }
+      restoreCover(row, track);
+      row.style.cursor = 'pointer';
+      for (const element of [row, ...row.querySelectorAll('[class*="_disabled__"]')]) {
+        for (const name of [...element.classList]) if (name.includes('_disabled__')) element.classList.remove(name);
+      }
+      for (const button of row.querySelectorAll('button[data-test-id="PLAY_BUTTON"]')) button.disabled = false;
+      if (existing) continue;
+      const mark = document.createElement('span'); mark.dataset.ymspExternalMark = '';
+      mark.textContent = 'UNCENSORED'; mark.title = 'Внешняя запись в штатном плеере';
+      mark.style.cssText = 'display:inline-flex;flex:none;margin-inline:6px;padding:1px 4px;border:1px solid currentColor;border-radius:3px;font-size:9px;line-height:12px;color:#a6a6ab;cursor:pointer';
+      container.append(mark);
+    }
+    if (external) {
+      const mark = document.querySelector('[data-ymsp-track-mark]');
+      if (mark) mark.title = 'UNCENSORED · Внешняя запись';
+    }
+  }
+  function start() {
+    document.addEventListener('click', event => {
+      const control = event.target.closest('button');
+      if (control?.hasAttribute('data-ymsp-disabled-like')) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+      const row = event.target.closest('[data-test-id="TRACK_PLAYLIST"]');
+      if (!row || (control && control.dataset.testId !== 'PLAY_BUTTON')) return;
+      if (event.target.closest('a') && !event.target.closest('[data-test-id="TRACK_TITLE"]')) return;
+      const { track } = inspect(row), patch = globalThis.__ymSongPatch;
+      if (track?.isAvailable === false && patch?.hasTrack?.(track.id) && patch?.externalAudio) {
+        event.preventDefault(); event.stopImmediatePropagation(); play(row);
+      }
+    }, true);
+    setInterval(refresh, 750); refresh();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})

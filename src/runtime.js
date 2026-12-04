@@ -134,6 +134,16 @@
     for (const key of ['key', 'url', 'hash', 'md5']) delete result[key];
     stats.replacements++; record('replace', id); return result;
   }
+  async function externalAudio(requestedId, signal) {
+    const id = idOf(requestedId);
+    if (!id || !catalog.has(id) || /^6000000\d{8}$/.test(id)) return null;
+    return download(id, now() + (config.timeoutMs || 4500), signal);
+  }
+  function markExternal(requestedId, url) {
+    const id = idOf(requestedId);
+    if (blobs.get(id)?.url !== url) return false;
+    stats.replacements++; record('replace', id); return true;
+  }
   async function transform(result, params, signal, batch) {
     try {
       const deadline = now() + (config.timeoutMs || 4500);
@@ -168,5 +178,5 @@
       };
     }
   }
-  return Object.freeze({ install, retain, hasTrack: id => catalog.has(idOf(id)), trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
+  return Object.freeze({ install, retain, externalAudio, markExternal, hasTrack: id => catalog.has(idOf(id)), trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
 })
