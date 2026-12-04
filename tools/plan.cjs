@@ -39,7 +39,7 @@ function plan(archive, catalog) {
   player = player.replace(sourceGetter, 'class tN{get src(){if(this.data.__ymsp===1)globalThis.__ymSongPatch?.retain?.(this);var e,t;');
   const config = { version: VERSION, timeoutMs: 4500, tracks: catalog.tracks };
   resources = MARKER + '\n(()=>{"use strict";const __ymspRuntime=' + runtime + '(' + JSON.stringify(config) + ');' +
-    'try{Object.defineProperty(globalThis,"__ymSongPatch",{value:Object.freeze({snapshot:__ymspRuntime.snapshot,retain:__ymspRuntime.retain}),configurable:true})}catch{}\n' +
+    'try{Object.defineProperty(globalThis,"__ymSongPatch",{value:Object.freeze({snapshot:__ymspRuntime.snapshot,retain:__ymspRuntime.retain,trackStatus:__ymspRuntime.trackStatus,hasTrack:__ymspRuntime.hasTrack}),configurable:true})}catch{}\n' +
     (project.url ? 'try{' + badge + '(' + JSON.stringify(project.url) + ')}catch{}\n' : '') + resources + '\n})();';
   new vm.Script(resources, { filename: RESOURCE }); new vm.Script(player, { filename: PLAYER });
   changes.set(RESOURCE, Buffer.from(resources)); changes.set(PLAYER, Buffer.from(player));

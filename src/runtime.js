@@ -168,5 +168,5 @@
       };
     }
   }
-  return Object.freeze({ install, retain, trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
+  return Object.freeze({ install, retain, hasTrack: id => catalog.has(idOf(id)), trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
 })

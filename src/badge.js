@@ -6,6 +6,25 @@
   const observed = new WeakSet();
   const sizeObserver = new ResizeObserver(() => { if (!scheduled) { scheduled = true; requestAnimationFrame(mount); } });
   let scheduled = false;
+  function refreshListMarks() {
+    const patch = globalThis.__ymSongPatch;
+    if (!patch?.hasTrack) return;
+    for (const title of document.querySelectorAll('[data-test-id="TRACK_TITLE"]')) {
+      if (title.closest('[data-test-id="PLAYERBAR_DESKTOP"]')) continue;
+      const container = title.closest('[class*="Meta_titleContainer"]');
+      if (!container) continue;
+      const id = new URL(title.href, location.href).searchParams.get('trackId');
+      const existing = container.querySelector('[data-ymsp-list-mark]');
+      if (!patch.hasTrack(id)) { existing?.remove(); continue; }
+      if (existing) continue;
+      const mark = document.createElement('span');
+      mark.dataset.ymspListMark = '';
+      mark.textContent = 'UNCENSORED';
+      mark.title = 'В каталоге есть версия без цензуры. Подмена проверяется при воспроизведении.';
+      mark.style.cssText = 'display:inline-flex;align-items:center;flex:none;margin-inline:6px;padding:1px 4px;border:1px solid currentColor;border-radius:3px;font-family:inherit;font-size:9px;font-weight:500;line-height:12px;color:inherit;white-space:nowrap;opacity:.65';
+      container.append(mark);
+    }
+  }
   function refreshTrackMark() {
     const player = document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"]');
     const title = player?.querySelector('[data-test-id="TRACK_TITLE"]');
@@ -98,6 +117,6 @@
     if (scheduled || !records.some(record => record.target.matches?.(menuSelector) || (record.type === 'childList' && (record.target.closest?.(menuSelector) || [...record.addedNodes].some(node => node.nodeType === 1 && (node.matches?.(menuSelector) || node.querySelector?.(menuSelector))))))) return;
     scheduled = true; requestAnimationFrame(mount);
   }
-  function start() { mount(); refreshTrackMark(); setInterval(refreshTrackMark, 1000); new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
+  function start() { mount(); refreshTrackMark(); refreshListMarks(); setInterval(() => { refreshTrackMark(); refreshListMarks(); }, 1000); new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })
