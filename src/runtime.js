@@ -100,6 +100,9 @@
         const mp4 = String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp' && ['M4A ', 'M4B ', 'isom', 'iso2', 'mp41', 'mp42'].includes(String.fromCharCode(...bytes.subarray(8, 12)));
         if (size < 128 || (!mp3 && !mp4)) throw Error('format');
         const mime = mp4 ? 'audio/mp4' : 'audio/mpeg', codec = mp4 ? 'aac-mp4' : 'mp3';
+        const digest = environment.crypto?.subtle ? new Uint8Array(await environment.crypto.subtle.digest('SHA-256', bytes)) : null;
+        const sha256 = digest ? [...digest].map(value => value.toString(16).padStart(2, '0')).join('') : null;
+        let duration = null;
         const blob = environment.URL.createObjectURL(new Blob([bytes], { type: mime }));
         // Decode metadata before handing the URL to the native player. Never play a second audio.
         if (typeof environment.Audio === 'function' && !await new Promise(resolve => {
@@ -113,13 +116,13 @@
           };
           const aborted = () => finish(false);
           probe.preload = 'metadata'; probe.muted = true;
-          probe.onloadedmetadata = () => finish(Number.isFinite(probe.duration) && probe.duration > 0);
+          probe.onloadedmetadata = () => { duration = probe.duration; finish(Number.isFinite(duration) && duration > 0); };
           probe.onerror = () => finish(false);
           controller.signal.addEventListener('abort', aborted, { once: true });
           if (controller.signal.aborted) finish(false);
           else { probe.src = blob; probe.load(); }
         })) { environment.URL.revokeObjectURL(blob); throw Error('decode'); }
-        blobs.set(id, { url: blob, codec, mime, used: now(), size, owners: new Set() }); retainedBytes += size; stats.downloadedBytes += size;
+        blobs.set(id, { url: blob, codec, mime, sha256, duration, used: now(), size, owners: new Set() }); retainedBytes += size; stats.downloadedBytes += size;
         record('download', id);
         return blob;
       } catch {
@@ -159,6 +162,11 @@
     const item = blobs.get(idOf(requestedId));
     return item ? { codec: item.codec, mime: item.mime } : null;
   }
+  function sourceInfo(requestedId, currentUrl) {
+    const id = idOf(requestedId), item = blobs.get(id);
+    if (!item || String(currentUrl || '').split(/[?#]/)[0] !== item.url || !item.sha256 || !Number.isFinite(item.duration) || item.duration <= 0) return null;
+    return { provider: 'uncensored', id: aliases.get(id) || id, sha256: item.sha256, duration: item.duration };
+  }
   async function transform(result, params, signal, batch) {
     try {
       const deadline = now() + (config.timeoutMs || 4500);
@@ -193,5 +201,5 @@
       };
     }
   }
-  return Object.freeze({ install, retain, externalAudio, audioInfo, markExternal, hasTrack, registerAlias, catalogIds: () => [...catalog.keys()], trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
+  return Object.freeze({ install, retain, externalAudio, audioInfo, sourceInfo, markExternal, hasTrack, registerAlias, catalogIds: () => [...catalog.keys()], trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
 })

@@ -144,6 +144,15 @@
     }
   }
   function start() {
+    Object.defineProperty(globalThis, '__ymspPlaybackSource', { configurable: true, value: () => {
+      const info = inspect(document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"] button'));
+      const playback = connect(info.controller);
+      const entity = playback?.state.queueState.currentEntity.value?.entity;
+      const source = globalThis.__ymSongPatch?.sourceInfo?.(entity?.data?.meta?.id, entity?.mediaSourceData?.data?.urls?.[0]);
+      if (source) return source;
+      const data = entity?.mediaSourceData?.data;
+      return globalThis.__ymSongPatch?.hasTrack?.(entity?.data?.meta?.id) && (!data || data.__ymsp === 1) ? { pending: true } : null;
+    } });
     document.addEventListener('click', event => {
       const control = event.target.closest('button');
       if (control?.hasAttribute('data-ymsp-disabled-like')) { event.preventDefault(); event.stopImmediatePropagation(); return; }

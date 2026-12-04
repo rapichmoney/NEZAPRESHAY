@@ -42,7 +42,7 @@ function plan(archive, catalog) {
   player = player.replace(sourceGetter, 'class tN{get src(){if(this.data.__ymsp===1)globalThis.__ymSongPatch?.retain?.(this);var e,t;');
   const config = { version: VERSION, timeoutMs: 4500, tracks: catalog.tracks };
   resources = MARKER + '\n(()=>{"use strict";const __ymspRuntime=' + runtime + '(' + JSON.stringify(config) + ');' +
-    'try{Object.defineProperty(globalThis,"__ymSongPatch",{value:Object.freeze({snapshot:__ymspRuntime.snapshot,retain:__ymspRuntime.retain,externalAudio:__ymspRuntime.externalAudio,audioInfo:__ymspRuntime.audioInfo,markExternal:__ymspRuntime.markExternal,trackStatus:__ymspRuntime.trackStatus,hasTrack:__ymspRuntime.hasTrack,catalogIds:__ymspRuntime.catalogIds,registerAlias:__ymspRuntime.registerAlias}),configurable:true})}catch{}\n' +
+    'try{Object.defineProperty(globalThis,"__ymSongPatch",{value:Object.freeze({snapshot:__ymspRuntime.snapshot,retain:__ymspRuntime.retain,externalAudio:__ymspRuntime.externalAudio,audioInfo:__ymspRuntime.audioInfo,sourceInfo:__ymspRuntime.sourceInfo,markExternal:__ymspRuntime.markExternal,trackStatus:__ymspRuntime.trackStatus,hasTrack:__ymspRuntime.hasTrack,catalogIds:__ymspRuntime.catalogIds,registerAlias:__ymspRuntime.registerAlias}),configurable:true})}catch{}\n' +
     'try{Object.defineProperty(globalThis,"__ymspRemovedLibrary",{value:' + removedLibrary + '(),configurable:true})}catch{}\n' +
     (project.url ? 'try{' + badge + '(' + JSON.stringify(project.url) + ')}catch{}\n' : '') + 'try{' + likedFilter + '();' + externalPlayer + '()}catch{}\n' + resources + '\n})();';
   new vm.Script(resources, { filename: RESOURCE }); new vm.Script(player, { filename: PLAYER });

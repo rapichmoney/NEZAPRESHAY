@@ -12,7 +12,7 @@ function harness({ tracks = [['123', url('123')]], fetcher, timeoutMs = 100, res
   const calls = [], original = result || { downloadInfo: nativeInfo(), responseTime: 9, url: 'https://official.invalid/get-file-info' };
   const revoked = [];
   const environment = { Date: clock ? { now: clock } : Date, URL: { createObjectURL: () => 'blob:music-application://desktop/test', revokeObjectURL(value) { revoked.push(value); } }, document: { querySelectorAll: () => [] },
-    Audio: audio, fetch: async (...args) => {
+    crypto: require('node:crypto').webcrypto, Audio: audio, fetch: async (...args) => {
       calls.push(args);
       if (fetcher) return fetcher(...args);
       const bytes = Buffer.alloc(512); bytes.write('ID3');
@@ -42,6 +42,22 @@ test('native request, this, options and metadata survive; only audio source is r
 });
 test('uncatalogued tracks do not cause any extra network requests and preserve object identity', async () => {
   const h = harness(); assert.equal(await h.resource.getFileInfo({ trackId: '999' }), h.original); assert.equal(h.calls.length, 0);
+});
+
+test('timing source is exposed only for the exact decoded blob and carries its content checksum', async () => {
+  class Audio {
+    duration = 106.527325;
+    set src(value) { queueMicrotask(() => this.onloadedmetadata?.()); }
+    load() {} removeAttribute() {}
+  }
+  const h = harness({ audio: Audio });
+  await h.runtime.externalAudio('123');
+  assert.equal(h.runtime.sourceInfo('123', 'blob:other'), null);
+  const source = h.runtime.sourceInfo('123', 'blob:music-application://desktop/test#t=0');
+  const bytes = Buffer.alloc(512); bytes.write('ID3');
+  assert.equal(source.sha256, require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(source.duration, 106.527325); assert.equal(source.id, '123');
+  assert.equal('url' in source, false);
 });
 
 test('confirmed native aliases use only an existing catalog source and cannot overwrite exact IDs', async () => {
