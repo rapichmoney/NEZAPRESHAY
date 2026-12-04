@@ -8,9 +8,9 @@
 
 ## Видео работы
 
-**Хочешь такой же текст поверх Музыки? [Скачай OSTROVOK](https://github.com/rapichmoney/OSTROVOK/releases/latest).** Он показывает слова песни и подсвечивает их в такт. Устанавливается отдельно от UNCENSORED.
+**Хочешь такой же текст поверх Музыки? [Скачай OSTROVOK](https://github.com/rapichmoney/OSTROVOK).** Он показывает слова песни и подсвечивает их в такт. Устанавливается отдельно от UNCENSORED.
 
-[![Подсветка слов в OSTROVOK](docs/images/read-along.gif)](https://github.com/rapichmoney/OSTROVOK/releases/latest)
+[![Подсветка слов в OSTROVOK](docs/images/read-along.gif)](https://github.com/rapichmoney/OSTROVOK)
 
 С версии 0.1.4 EXE сам проверяет обновления в GitHub Releases и сверяет SHA-256 перед заменой. При ошибке сети запускает текущую версию. Для перехода с 0.1.3 один раз скачай новый EXE.
 

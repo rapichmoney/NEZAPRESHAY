@@ -1,6 +1,6 @@
 {
   "name": "yandex-music-song-patch",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Подмена аудиозаписей в установленной Яндекс Музыке для Windows",
   "type": "commonjs",

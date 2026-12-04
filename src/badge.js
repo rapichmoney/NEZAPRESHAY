@@ -55,7 +55,7 @@
       const promo = document.createElement('div'); promo.className = 'promo';
       const promoTitle = document.createElement('strong'); promoTitle.textContent = 'Слова в такт с OSTROVOK';
       const promoText = document.createElement('p'); promoText.textContent = 'Скачай OSTROVOK, чтобы читать текст с подсветкой каждого слова.';
-      const download = document.createElement('a'); download.href = 'https://github.com/rapichmoney/OSTROVOK/releases/latest'; download.target = '_blank'; download.rel = 'noopener noreferrer';
+      const download = document.createElement('a'); download.href = 'https://github.com/rapichmoney/OSTROVOK'; download.target = '_blank'; download.rel = 'noopener noreferrer';
       download.innerHTML = '<span>Скачать OSTROVOK</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>';
       promo.append(promoTitle, promoText, download);
       function refresh() {
