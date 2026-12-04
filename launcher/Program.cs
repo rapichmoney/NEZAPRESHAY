@@ -18,6 +18,7 @@ internal static class Program
         string tempPayload = null;
         try
         {
+            if (Updater.TryUpdate()) return 0;
             string app = FindMusic();
             if (app == null) throw new Exception("Не найдена установленная Яндекс Музыка. Установи официальный клиент и запусти UNCENSORED ещё раз.");
             byte[] payload;

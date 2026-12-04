@@ -37,6 +37,7 @@
         .name{flex:1;font-size:16px;line-height:20px;font-weight:400}.state{color:#99999f;font-size:12px;line-height:16px}
         .chevron{width:16px;height:16px;color:#99999f}button[aria-expanded=true] .chevron{transform:rotate(180deg)}
         .details{padding:0 0 8px 36px}.details[hidden]{display:none}
+        .promo{padding-top:12px;margin-top:8px;border-top:1px solid #ffffff14}.promo strong{display:block;font-size:14px;line-height:20px;font-weight:500;margin-bottom:4px}.promo p{margin-bottom:4px}.promo a{margin-bottom:4px}:host([data-light]) .promo{border-color:#00000014}
         p{margin:0 0 8px;color:#99999f;font-size:12px;line-height:18px}
         a{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -12px 8px;padding:8px 12px;border-radius:8px;text-decoration:none}
         a svg{width:16px;height:16px;color:#99999f}.meta{margin:0;font-size:11px;line-height:16px}
@@ -51,6 +52,12 @@
       const link = document.createElement('a'); link.href = projectUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
       link.innerHTML = '<span>Проект на GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-10 10M10 4H4v16h16v-6"/></svg>';
       const meta = document.createElement('p'); meta.className = 'meta';
+      const promo = document.createElement('div'); promo.className = 'promo';
+      const promoTitle = document.createElement('strong'); promoTitle.textContent = 'Слова в такт с OSTROVOK';
+      const promoText = document.createElement('p'); promoText.textContent = 'Скачай OSTROVOK, чтобы читать текст с подсветкой каждого слова.';
+      const download = document.createElement('a'); download.href = 'https://github.com/rapichmoney/OSTROVOK/releases/latest'; download.target = '_blank'; download.rel = 'noopener noreferrer';
+      download.innerHTML = '<span>Скачать OSTROVOK</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>';
+      promo.append(promoTitle, promoText, download);
       function refresh() {
         const status = globalThis.__ymSongPatch?.snapshot?.();
         button.querySelector('.state').textContent = status ? 'Подключено' : 'Недоступно';
@@ -61,7 +68,7 @@
       button.addEventListener('click', () => {
         refresh(); details.hidden = !details.hidden; button.setAttribute('aria-expanded', String(!details.hidden));
       });
-      details.append(summary, link, meta); section.append(button, details); root.append(sheet, section);
+      details.append(summary, link, meta, promo); section.append(button, details); root.append(sheet, section);
       dialog.style.setProperty('--ymsp-width', Math.max(280, bounds.width) + 'px');
       dialog.style.setProperty('--ymsp-height', Math.max(400, bounds.height + 65) + 'px');
       dialog.style.setProperty('--ymsp-bottom', bottom + 'px');

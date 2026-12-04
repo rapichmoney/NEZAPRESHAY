@@ -8,6 +8,12 @@
 
 ## Видео работы
 
+**Хочешь такой же текст поверх Музыки? [Скачай OSTROVOK](https://github.com/rapichmoney/OSTROVOK/releases/latest).** Он показывает слова песни и подсвечивает их в такт. Устанавливается отдельно от UNCENSORED.
+
+[![Подсветка слов в OSTROVOK](docs/images/read-along.gif)](https://github.com/rapichmoney/OSTROVOK/releases/latest)
+
+С версии 0.1.4 EXE сам проверяет обновления в GitHub Releases и сверяет SHA-256 перед заменой. При ошибке сети запускает текущую версию. Для перехода с 0.1.3 один раз скачай новый EXE.
+
 [![Яндекс Музыка, OSTROVOK и UNCENSORED 0.1.3](docs/images/demo-preview.jpg)](https://github.com/rapichmoney/YandexMusic-SongPatch/releases/download/v0.1.3/UNCENSORED-OSTROVOK-demo.mp4)
 
 **[Смотреть видео со звуком](https://github.com/rapichmoney/YandexMusic-SongPatch/releases/download/v0.1.3/UNCENSORED-OSTROVOK-demo.mp4)** — Anacondaz «Мама, я люблю», участок **0:14–0:30**. В кадре — Яндекс Музыка, подсветка слов в OSTROVOK и **UNCENSORED 0.1.3**. Данные профиля размыты.
