@@ -1,0 +1,37 @@
+✔ archive rewrite changes only allowed file and rebuilds block integrity (5.9633ms)
+✔ archive reader rejects invalid files and unknown replacement entries (2.3168ms)
+✔ catalog rejects external URLs, fake ID index entries, duplicate IDs and invalid schema (13.4125ms)
+✔ v2 exact ID mapping and empty approved project catalog (0.4664ms)
+✔ actual supported client modules: both official endpoints execute before replacement (69.489ms)
+✔ executable patch changes only the 64-byte resource digest and preserves all fuse flags (223.2829ms)
+✔ memory hook never attaches to the official login window or lookalike origins (2.523ms)
+✔ only two exact local scripts are fulfilled; unrelated requests continue unchanged (2.1079ms)
+✔ native request, this, options and metadata survive; only audio source is replaced (30.1126ms)
+✔ uncatalogued tracks do not cause any extra network requests and preserve object identity (0.23ms)
+✔ native errors, including authorization failures, propagate as the same error (0.4476ms)
+✔ unplayable or incompatible official response stays unchanged: {"error":"subscription"} (0.1698ms)
+✔ unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":["https://official.invalid/audio"],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved","error":"unavailable"}} (0.1537ms)
+✔ unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"999","urls":["https://official.invalid/audio"],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}} (0.1969ms)
+✔ unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":[],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}} (0.1652ms)
+✔ unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":["https://official.invalid/audio"],"codec":"aac","transport":"other","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}} (0.2641ms)
+✔ unplayable or incompatible official response stays unchanged: null (0.2118ms)
+✔ source failure falls back to the exact official response: network (0.6024ms)
+✔ source failure falls back to the exact official response: redirect (0.5795ms)
+✔ source failure falls back to the exact official response: html (0.5032ms)
+✔ source failure falls back to the exact official response: oversize (0.4754ms)
+✔ source failure falls back to the exact official response: timeout (25.2551ms)
+✔ cancelled official request never starts replacement download (0.2862ms)
+✔ decoder rejection falls back before handing data to the player (0.756ms)
+✔ file-info v2 and mixed batches preserve unrelated entries and error objects (0.5897ms)
+✔ synthetic IDs and unapproved hosts never become playable (0.2159ms)
+✔ two simultaneous requests share one audio download (0.5315ms)
+✔ a batch has one timeout budget, not one full timeout per track (44.2446ms)
+✔ a detached native source keeps its blob alive after a long pause (0.9776ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 417.2846

@@ -1,0 +1,167 @@
+/* Runs only in the two file-info resource classes. No login or global media hooks. */
+(function createSongPatch(config, environment) {
+  'use strict';
+  environment = environment || globalThis;
+  const catalog = new Map(config.tracks);
+  const blobs = new Map(), pending = new Map(), failures = new Map();
+  const owners = new WeakMap();
+  const stats = { requests: 0, replacements: 0, fallbacks: 0, downloadedBytes: 0 };
+  const events = [];
+  const maxBytes = 128 * 1024 * 1024, lifetime = 30 * 60 * 1000;
+  let retainedBytes = 0;
+  const now = () => (environment.Date || Date).now();
+  function record(type, id) {
+    events.push({ type, id, at: now() });
+    if (events.length > 40) events.shift();
+  }
+  function idOf(value) { return /^(\d{1,20})(?::\d{1,20})?$/.exec(String(value ?? ''))?.[1] || ''; }
+  function validUrl(value) {
+    try {
+      const u = new URL(value);
+      return u.protocol === 'https:' && u.hostname === 'raw.githubusercontent.com' && !u.username && !u.password && !u.port && !u.search && !u.hash &&
+        /^\/(?:Hazzz895\/FckCensorData|fcensor-data\/FkCensorData(?:_0[1-9]|_[1-9][0-9])?|seuyh\/FckCensorDataAdditional|kotzillac\/FckCensorData|d1343243423234\/FckCensorData|S4YN3X\/FkCensorData|artikl95-source\/FckCensorData|Iakovyt\/Yandex-Music-UnCensored-Data)\/(?:refs\/heads\/)?main\/tracks\/\d{1,20}(?:\.mp3)?$/.test(u.pathname);
+    } catch { return false; }
+  }
+  function playable(info, id) {
+    return info && typeof info === 'object' && !('error' in info) && (!info.trackId || idOf(info.trackId) === id) &&
+      Array.isArray(info.urls) && info.urls.length > 0 && info.urls.every(url => typeof url === 'string') &&
+      ['raw', 'encraw'].includes(info.transport) && typeof info.codec === 'string';
+  }
+  function active(url) {
+    // Protect DOM media; the TTL also protects detached native-player audio and preloads.
+    try { return [...environment.document.querySelectorAll('audio,video')].some(media => [media.src, media.currentSrc].some(src => src?.split(/[?#]/)[0] === url)); }
+    catch { return false; }
+  }
+  function prune() {
+    for (const [id, item] of blobs) {
+      for (const owner of item.owners) if (!owner.deref()) item.owners.delete(owner);
+      if (now() - item.used > lifetime && item.owners.size === 0 && !active(item.url)) {
+        environment.URL.revokeObjectURL(item.url); blobs.delete(id); retainedBytes -= item.size;
+      }
+    }
+  }
+  function retain(source) {
+    if (!source || typeof source !== 'object') return;
+    const url = source.data?.urls?.[0];
+    for (const item of blobs.values()) if (item.url === url) {
+      item.used = now();
+      if (!owners.has(source)) { owners.set(source, url); item.owners.add(new WeakRef(source)); }
+      return;
+    }
+  }
+  async function download(id, deadline, signal) {
+    const url = catalog.get(id);
+    if (!validUrl(url)) return null;
+    if (now() - (failures.get(id) || 0) < 60_000) return null;
+    prune();
+    const cached = blobs.get(id);
+    if (cached) { cached.used = now(); return cached.url; }
+    if (pending.has(id)) return pending.get(id);
+    if (pending.size >= 2 || retainedBytes >= maxBytes || now() >= deadline || signal?.aborted) return null;
+    const work = (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), Math.max(1, deadline - now()));
+      const onAbort = () => controller.abort();
+      signal?.addEventListener('abort', onAbort, { once: true });
+      let reader;
+      try {
+        const response = await environment.fetch(url, {
+          credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal: controller.signal,
+          headers: {}, cache: 'default'
+        });
+        if (!response.ok || response.url !== url || !response.body) throw Error('source');
+        const limit = 24 * 1024 * 1024;
+        if (Number(response.headers.get('content-length')) > limit) throw Error('size');
+        const chunks = []; let size = 0;
+        reader = response.body.getReader();
+        for (;;) {
+          const item = await reader.read();
+          if (item.done) break;
+          size += item.value.byteLength;
+          if (size > limit || retainedBytes + size > maxBytes) throw Error('size');
+          chunks.push(item.value);
+        }
+        const bytes = new Uint8Array(size); let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        if (size < 128 || !((bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51) || (bytes[0] === 255 && (bytes[1] & 224) === 224 && (bytes[1] & 6) !== 0))) throw Error('format');
+        const blob = environment.URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+        // Decode metadata before handing the URL to the native player. Never play a second audio.
+        if (typeof environment.Audio === 'function' && !await new Promise(resolve => {
+          const probe = new environment.Audio();
+          let settled = false;
+          const finish = ok => {
+            if (settled) return; settled = true;
+            controller.signal.removeEventListener('abort', aborted);
+            probe.onloadedmetadata = null; probe.onerror = null;
+            probe.removeAttribute('src'); probe.load(); resolve(ok);
+          };
+          const aborted = () => finish(false);
+          probe.preload = 'metadata'; probe.muted = true;
+          probe.onloadedmetadata = () => finish(Number.isFinite(probe.duration) && probe.duration > 0);
+          probe.onerror = () => finish(false);
+          controller.signal.addEventListener('abort', aborted, { once: true });
+          if (controller.signal.aborted) finish(false);
+          else { probe.src = blob; probe.load(); }
+        })) { environment.URL.revokeObjectURL(blob); throw Error('decode'); }
+        blobs.set(id, { url: blob, used: now(), size, owners: new Set() }); retainedBytes += size; stats.downloadedBytes += size;
+        record('download', id);
+        return blob;
+      } catch {
+        failures.set(id, now());
+        if (failures.size > 200) failures.delete(failures.keys().next().value);
+        record('fallback', id); return null;
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+        try { await reader?.cancel(); } catch {}
+        reader?.releaseLock();
+      }
+    })().finally(() => pending.delete(id));
+    pending.set(id, work); return work;
+  }
+  async function replaceInfo(info, requestedId, signal, deadline) {
+    const id = idOf(requestedId);
+    if (!id || /^6000000\d{8}$/.test(id) || !catalog.has(id) || !playable(info, id) || signal?.aborted) return info;
+    const url = await download(id, deadline, signal);
+    if (!url || signal?.aborted) { stats.fallbacks++; return info; }
+    const result = { ...info, codec: 'mp3', transport: 'raw', urls: [url], __ymsp: 1 };
+    // An encryption key and hash for the official file do not describe the replacement.
+    for (const key of ['key', 'url', 'hash', 'md5']) delete result[key];
+    stats.replacements++; record('replace', id); return result;
+  }
+  async function transform(result, params, signal, batch) {
+    try {
+      const deadline = now() + (config.timeoutMs || 4500);
+      if (!result || typeof result !== 'object' || 'error' in result || signal?.aborted) return result;
+      if (!batch) {
+        const field = ['fileInfo', 'downloadInfo'].find(key => result[key] && typeof result[key] === 'object');
+        if (!field) return result;
+        const info = await replaceInfo(result[field], params?.trackId, signal, deadline);
+        return info === result[field] ? result : { ...result, [field]: info };
+      }
+      const field = ['fileInfos', 'downloadInfos'].find(key => Array.isArray(result[key]));
+      if (!field) return result;
+      const requested = new Set(String(params?.trackIds || '').split(',').map(idOf).filter(Boolean));
+      const list = [];
+      // Pairwise work keeps batch requests within the same two-download limit.
+      for (let i = 0; i < result[field].length; i += 2) list.push(...await Promise.all(result[field].slice(i, i + 2).map(info => {
+        const id = idOf(info?.trackId);
+        return requested.has(id) ? replaceInfo(info, id, signal, deadline) : info;
+      })));
+      return list.some((info, i) => info !== result[field][i]) ? { ...result, [field]: list } : result;
+    } catch { return result; }
+  }
+  function install(Resource) {
+    for (const [name, batch] of [['getFileInfo', false], ['getFileInfoBatch', true]]) {
+      const original = Resource.prototype[name];
+      if (typeof original !== 'function') throw Error('Unsupported file-info resource');
+      Resource.prototype[name] = async function (...args) {
+        // Authentication, signing, permissions and native failures remain in the official method.
+        const result = await Reflect.apply(original, this, args);
+        stats.requests++;
+        return transform(result, args[0], args[1]?.signal, batch);
+      };
+    }
+  }
+  return Object.freeze({ install, retain, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
+})

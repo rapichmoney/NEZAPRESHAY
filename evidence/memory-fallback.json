@@ -1,0 +1,37 @@
+{
+  "at": "2026-12-03T23:18:07.232Z",
+  "patch": {
+    "version": "0.1.0",
+    "catalogCount": 2374,
+    "requests": 1,
+    "replacements": 0,
+    "fallbacks": 1,
+    "downloadedBytes": 0,
+    "retainedBytes": 0,
+    "inFlight": 0,
+    "events": [
+      {
+        "type": "fallback",
+        "id": "118851341",
+        "at": 1796339844991
+      }
+    ]
+  },
+  "player": "00:41 / 02:17\nПлеер\nДо предела\nлучнадежды",
+  "origin": "music-application://desktop",
+  "desktop": true,
+  "audio": [
+    {
+      "tag": "AUDIO",
+      "paused": false,
+      "time": 40.364885,
+      "duration": 137.37498866213153,
+      "sourceKind": "https",
+      "readyState": 4,
+      "error": null,
+      "volume": 0,
+      "muted": false,
+      "playbackRate": 1
+    }
+  ]
+}

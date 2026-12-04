@@ -1,0 +1,184 @@
+TAP version 13
+# Subtest: archive rewrite changes only allowed file and rebuilds block integrity
+ok 1 - archive rewrite changes only allowed file and rebuilds block integrity
+  ---
+  duration_ms: 5.7157
+  type: 'test'
+  ...
+# Subtest: archive reader rejects invalid files and unknown replacement entries
+ok 2 - archive reader rejects invalid files and unknown replacement entries
+  ---
+  duration_ms: 1.6797
+  type: 'test'
+  ...
+# Subtest: catalog rejects external URLs, fake ID index entries, duplicate IDs and invalid schema
+ok 3 - catalog rejects external URLs, fake ID index entries, duplicate IDs and invalid schema
+  ---
+  duration_ms: 8.1508
+  type: 'test'
+  ...
+# Subtest: v2 exact ID mapping and empty approved project catalog
+ok 4 - v2 exact ID mapping and empty approved project catalog
+  ---
+  duration_ms: 0.3037
+  type: 'test'
+  ...
+# Subtest: actual supported client modules: both official endpoints execute before replacement
+ok 5 - actual supported client modules: both official endpoints execute before replacement
+  ---
+  duration_ms: 68.0439
+  type: 'test'
+  ...
+# Subtest: executable patch changes only the 64-byte resource digest and preserves all fuse flags
+ok 6 - executable patch changes only the 64-byte resource digest and preserves all fuse flags
+  ---
+  duration_ms: 237.6882
+  type: 'test'
+  ...
+# Subtest: memory hook never attaches to the official login window or lookalike origins
+ok 7 - memory hook never attaches to the official login window or lookalike origins
+  ---
+  duration_ms: 1.9237
+  type: 'test'
+  ...
+# Subtest: only two exact local scripts are fulfilled; unrelated requests continue unchanged
+ok 8 - only two exact local scripts are fulfilled; unrelated requests continue unchanged
+  ---
+  duration_ms: 1.2391
+  type: 'test'
+  ...
+# Subtest: native request, this, options and metadata survive; only audio source is replaced
+ok 9 - native request, this, options and metadata survive; only audio source is replaced
+  ---
+  duration_ms: 35.5867
+  type: 'test'
+  ...
+# Subtest: uncatalogued tracks do not cause any extra network requests and preserve object identity
+ok 10 - uncatalogued tracks do not cause any extra network requests and preserve object identity
+  ---
+  duration_ms: 0.1736
+  type: 'test'
+  ...
+# Subtest: native errors, including authorization failures, propagate as the same error
+ok 11 - native errors, including authorization failures, propagate as the same error
+  ---
+  duration_ms: 0.3439
+  type: 'test'
+  ...
+# Subtest: unplayable or incompatible official response stays unchanged: {"error":"subscription"}
+ok 12 - unplayable or incompatible official response stays unchanged: {"error":"subscription"}
+  ---
+  duration_ms: 0.1449
+  type: 'test'
+  ...
+# Subtest: unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":["https://official.invalid/audio"],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved","error":"unavailable"}}
+ok 13 - unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":["https://official.invalid/audio"],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved","error":"unavailable"}}
+  ---
+  duration_ms: 0.1241
+  type: 'test'
+  ...
+# Subtest: unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"999","urls":["https://official.invalid/audio"],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}}
+ok 14 - unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"999","urls":["https://official.invalid/audio"],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}}
+  ---
+  duration_ms: 0.174
+  type: 'test'
+  ...
+# Subtest: unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":[],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}}
+ok 15 - unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":[],"codec":"aac","transport":"encraw","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}}
+  ---
+  duration_ms: 0.1937
+  type: 'test'
+  ...
+# Subtest: unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":["https://official.invalid/audio"],"codec":"aac","transport":"other","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}}
+ok 16 - unplayable or incompatible official response stays unchanged: {"downloadInfo":{"trackId":"123","urls":["https://official.invalid/audio"],"codec":"aac","transport":"other","key":"dummy-key","gain":-3,"bitrate":192,"quality":"hq","custom":"preserved"}}
+  ---
+  duration_ms: 0.2074
+  type: 'test'
+  ...
+# Subtest: unplayable or incompatible official response stays unchanged: null
+ok 17 - unplayable or incompatible official response stays unchanged: null
+  ---
+  duration_ms: 0.164
+  type: 'test'
+  ...
+# Subtest: source failure falls back to the exact official response: network
+ok 18 - source failure falls back to the exact official response: network
+  ---
+  duration_ms: 0.6235
+  type: 'test'
+  ...
+# Subtest: source failure falls back to the exact official response: redirect
+ok 19 - source failure falls back to the exact official response: redirect
+  ---
+  duration_ms: 0.4594
+  type: 'test'
+  ...
+# Subtest: source failure falls back to the exact official response: html
+ok 20 - source failure falls back to the exact official response: html
+  ---
+  duration_ms: 0.4389
+  type: 'test'
+  ...
+# Subtest: source failure falls back to the exact official response: oversize
+ok 21 - source failure falls back to the exact official response: oversize
+  ---
+  duration_ms: 0.3537
+  type: 'test'
+  ...
+# Subtest: source failure falls back to the exact official response: timeout
+ok 22 - source failure falls back to the exact official response: timeout
+  ---
+  duration_ms: 28.7471
+  type: 'test'
+  ...
+# Subtest: cancelled official request never starts replacement download
+ok 23 - cancelled official request never starts replacement download
+  ---
+  duration_ms: 0.2304
+  type: 'test'
+  ...
+# Subtest: decoder rejection falls back before handing data to the player
+ok 24 - decoder rejection falls back before handing data to the player
+  ---
+  duration_ms: 0.6999
+  type: 'test'
+  ...
+# Subtest: file-info v2 and mixed batches preserve unrelated entries and error objects
+ok 25 - file-info v2 and mixed batches preserve unrelated entries and error objects
+  ---
+  duration_ms: 0.5863
+  type: 'test'
+  ...
+# Subtest: synthetic IDs and unapproved hosts never become playable
+ok 26 - synthetic IDs and unapproved hosts never become playable
+  ---
+  duration_ms: 0.2268
+  type: 'test'
+  ...
+# Subtest: two simultaneous requests share one audio download
+ok 27 - two simultaneous requests share one audio download
+  ---
+  duration_ms: 0.5397
+  type: 'test'
+  ...
+# Subtest: a batch has one timeout budget, not one full timeout per track
+ok 28 - a batch has one timeout budget, not one full timeout per track
+  ---
+  duration_ms: 44.1597
+  type: 'test'
+  ...
+# Subtest: a detached native source keeps its blob alive after a long pause
+ok 29 - a detached native source keeps its blob alive after a long pause
+  ---
+  duration_ms: 0.7181
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 456.9409

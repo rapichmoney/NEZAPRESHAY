@@ -1,0 +1,42 @@
+{
+  "at": "2026-12-03T23:26:33.875Z",
+  "patch": {
+    "version": "0.1.0",
+    "catalogCount": 2374,
+    "requests": 3,
+    "replacements": 1,
+    "fallbacks": 0,
+    "downloadedBytes": 6921404,
+    "retainedBytes": 6921404,
+    "inFlight": 0,
+    "events": [
+      {
+        "type": "download",
+        "id": "107367770",
+        "at": 1796340344027
+      },
+      {
+        "type": "replace",
+        "id": "107367770",
+        "at": 1796340344027
+      }
+    ]
+  },
+  "player": "00:07 / 03:25\nПлеер\nБлондинка\nGSPD",
+  "origin": "music-application://desktop",
+  "desktop": true,
+  "audio": [
+    {
+      "tag": "AUDIO",
+      "paused": false,
+      "time": 7.337031,
+      "duration": 205.44,
+      "sourceKind": "https",
+      "readyState": 4,
+      "error": null,
+      "volume": 0,
+      "muted": false,
+      "playbackRate": 1
+    }
+  ]
+}

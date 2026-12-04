@@ -1,0 +1,10 @@
+{
+    "NativeProcesses":  7,
+    "ListeningPorts":  [
+
+                       ],
+    "TemporaryExecutables":  0,
+    "Signature":  "Valid",
+    "ArchiveSHA256":  "5d8d31ef89d05be0b3c05eb48c435c867db517a47988448b1632527882e3dade",
+    "ExeSHA256":  "a37c87759c18c923bf6a85876e510da4906f2fb6f5384667ec861e509ce8b5b0"
+}

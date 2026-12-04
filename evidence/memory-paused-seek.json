@@ -1,0 +1,42 @@
+{
+  "at": "2026-12-03T23:26:23.914Z",
+  "patch": {
+    "version": "0.1.0",
+    "catalogCount": 2374,
+    "requests": 1,
+    "replacements": 1,
+    "fallbacks": 0,
+    "downloadedBytes": 6921404,
+    "retainedBytes": 6921404,
+    "inFlight": 0,
+    "events": [
+      {
+        "type": "download",
+        "id": "107367770",
+        "at": 1796340344027
+      },
+      {
+        "type": "replace",
+        "id": "107367770",
+        "at": 1796340344027
+      }
+    ]
+  },
+  "player": "00:38 / 02:53\nПлеер\nСмокиш\nLida, Слава КПСС",
+  "origin": "music-application://desktop",
+  "desktop": true,
+  "audio": [
+    {
+      "tag": "AUDIO",
+      "paused": true,
+      "time": 38,
+      "duration": 173.0351,
+      "sourceKind": "blob",
+      "readyState": 4,
+      "error": null,
+      "volume": 0,
+      "muted": false,
+      "playbackRate": 1
+    }
+  ]
+}

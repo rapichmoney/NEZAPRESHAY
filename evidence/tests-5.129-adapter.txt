@@ -1,0 +1,10 @@
+✔ actual supported client modules: both official endpoints execute before replacement (71.2076ms)
+﹣ executable patch changes only the 64-byte resource digest and preserves all fuse flags (0.0968ms) # SKIP
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 141.9676
