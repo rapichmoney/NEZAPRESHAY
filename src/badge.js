@@ -1,22 +1,78 @@
-(function mountProjectBadge(projectUrl) {
+(function mountProjectMenu(projectUrl) {
   'use strict';
-  if (!/^music-application:\/\/desktop(?:\/|$)/.test(location.href)) return;
+  if (!/^music-application:\/\/desktop(?:\/|$)/.test(location.href) || window.__ymspMenuInstalled) return;
+  window.__ymspMenuInstalled = true;
+  const menuSelector = '.UserWidget-Dialog';
+  const observed = new WeakSet();
+  const sizeObserver = new ResizeObserver(() => { if (!scheduled) { scheduled = true; requestAnimationFrame(mount); } });
+  let scheduled = false;
   function mount() {
-    if (document.getElementById('ymsp-project-badge') || !document.body) return;
-    const host = document.createElement('div');
-    host.id = 'ymsp-project-badge';
-    host.style.cssText = 'position:fixed;right:16px;bottom:104px;z-index:1000;';
-    const root = host.attachShadow({ mode: 'open' });
-    const style = document.createElement('style');
-    style.textContent = ':host{color-scheme:dark}a{display:flex;align-items:center;gap:12px;padding:9px 12px;background:#202020;border:1px solid #494949;border-radius:6px;color:#ededed;font:12px/16px Segoe UI,Arial,sans-serif;text-decoration:none}strong{font-weight:600}span{color:#bdbdbd}a:hover{background:#292929;border-color:#777}a:focus-visible{outline:2px solid #eee;outline-offset:3px}';
-    const link = document.createElement('a');
-    link.href = projectUrl;
-    link.target = '_blank'; link.rel = 'noopener noreferrer';
-    link.setAttribute('aria-label', 'UNCENSORED — проект на GitHub');
-    const title = document.createElement('strong'); title.textContent = 'UNCENSORED';
-    const label = document.createElement('span'); label.textContent = 'GitHub';
-    link.append(title, label); root.append(style, link); document.body.append(host);
+    scheduled = false;
+    document.getElementById('ymsp-project-badge')?.remove();
+    for (const dialog of document.querySelectorAll(menuSelector)) {
+      if (dialog.querySelector('[data-ymsp-menu]')) continue;
+      if (!observed.has(dialog)) { observed.add(dialog); sizeObserver.observe(dialog); }
+      const content = dialog.querySelector('.UserWidget-Content');
+      if (!content) continue;
+      const bounds = dialog.getBoundingClientRect();
+      if (bounds.width < 1 || bounds.height < 1) continue;
+      const bottom = parseFloat(getComputedStyle(dialog).bottom) || 16;
+      // Only the outer app container changes. Never inspect or modify the account iframe.
+      const style = document.createElement('style');
+      style.textContent = '.UserWidget-Dialog[data-ymsp-layout]{display:flex;flex-direction:column;width:var(--ymsp-width);height:min(var(--ymsp-height),calc(100dvh - var(--ymsp-bottom) - 16px));max-height:calc(100dvh - var(--ymsp-bottom) - 16px)}.UserWidget-Dialog[data-ymsp-layout]>.UserWidget-Content{min-height:0;flex:1;overflow:hidden}.UserWidget-Dialog[data-ymsp-layout] .UserWidget-Iframe{display:block;width:100%;height:100%}.UserWidget-Dialog[data-ymsp-layout]>[data-ymsp-menu]{flex:none}';
+      const host = document.createElement('section');
+      host.dataset.ymspMenu = '';
+      const root = host.attachShadow({ mode: 'open' });
+      const sheet = document.createElement('style');
+      sheet.textContent = `
+        :host{display:block;color:#f5f5f5;background:#212124;font-family:inherit;font-size:14px;line-height:20px}
+        :host([data-light]){color:#161616;background:#fff}
+        *{box-sizing:border-box}button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+        .section{margin:0 24px;border-top:1px solid #ffffff14;padding:8px 0}
+        :host([data-light]) .section{border-color:#00000014}
+        button{display:flex;align-items:center;width:calc(100% + 24px);margin:0 -12px;padding:12px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer;gap:12px}
+        button:hover,a:hover{background:#ffffff0a}:host([data-light]) button:hover,:host([data-light]) a:hover{background:#00000008}
+        button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+        svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+        .name{flex:1;font-size:16px;line-height:20px;font-weight:400}.state{color:#99999f;font-size:12px;line-height:16px}
+        .chevron{width:16px;height:16px;color:#99999f}button[aria-expanded=true] .chevron{transform:rotate(180deg)}
+        .details{padding:0 0 8px 36px}.details[hidden]{display:none}
+        p{margin:0 0 8px;color:#99999f;font-size:12px;line-height:18px}
+        a{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -12px 8px;padding:8px 12px;border-radius:8px;text-decoration:none}
+        a svg{width:16px;height:16px;color:#99999f}.meta{margin:0;font-size:11px;line-height:16px}
+        :host([data-light]) .state,:host([data-light]) p,:host([data-light]) .chevron,:host([data-light]) a svg{color:#737378}
+      `;
+      const section = document.createElement('div'); section.className = 'section';
+      const button = document.createElement('button'); button.type = 'button';
+      button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', 'ymsp-menu-details');
+      button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"/></svg><span class="name">UNCENSORED</span><span class="state">Подключено</span><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>';
+      const details = document.createElement('div'); details.id = 'ymsp-menu-details'; details.className = 'details'; details.hidden = true;
+      const summary = document.createElement('p');
+      const link = document.createElement('a'); link.href = projectUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.innerHTML = '<span>Проект на GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-10 10M10 4H4v16h16v-6"/></svg>';
+      const meta = document.createElement('p'); meta.className = 'meta';
+      function refresh() {
+        const status = globalThis.__ymSongPatch?.snapshot?.();
+        button.querySelector('.state').textContent = status ? 'Подключено' : 'Недоступно';
+        summary.textContent = status ? 'Подмена по ID · ' + Number(status.catalogCount).toLocaleString('ru-RU') + ' трека' : 'Модуль подмены не подключён';
+        meta.textContent = 'Сторонний модуль' + (status?.version ? ' · ' + status.version : '');
+        host.toggleAttribute('data-light', dialog.classList.contains('UserWidget-Dialog_colorScheme_light'));
+      }
+      button.addEventListener('click', () => {
+        refresh(); details.hidden = !details.hidden; button.setAttribute('aria-expanded', String(!details.hidden));
+      });
+      details.append(summary, link, meta); section.append(button, details); root.append(sheet, section);
+      dialog.style.setProperty('--ymsp-width', Math.max(280, bounds.width) + 'px');
+      dialog.style.setProperty('--ymsp-height', Math.max(400, bounds.height + 65) + 'px');
+      dialog.style.setProperty('--ymsp-bottom', bottom + 'px');
+      dialog.setAttribute('data-ymsp-layout', ''); dialog.append(style, host); refresh();
+      new MutationObserver(refresh).observe(dialog, { attributes: true, attributeFilter: ['class'] });
+    }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
-  else mount();
+  function schedule(records) {
+    if (scheduled || !records.some(record => record.target.matches?.(menuSelector) || (record.type === 'childList' && (record.target.closest?.(menuSelector) || [...record.addedNodes].some(node => node.nodeType === 1 && (node.matches?.(menuSelector) || node.querySelector?.(menuSelector))))))) return;
+    scheduled = true; requestAnimationFrame(mount);
+  }
+  function start() { mount(); new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })
