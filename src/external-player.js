@@ -37,7 +37,8 @@
       const id = entity.data.meta.id;
       const url = await globalThis.__ymSongPatch.externalAudio(id, request.signal);
       if (!url) throw Error('UNCENSORED: внешняя запись недоступна');
-      const source = this.createMediaSource({ downloadInfo: { trackId: id, codec: 'mp3', transport: 'raw', urls: [url], quality: 'hq', bitrate: 320, __ymsp: 1 }, trackId: id, quality: 'hq', codecs: ['mp3'] });
+      const codec = globalThis.__ymSongPatch.audioInfo?.(id)?.codec || 'mp3';
+      const source = this.createMediaSource({ downloadInfo: { trackId: id, codec, transport: 'raw', urls: [url], quality: 'hq', __ymsp: 1 }, trackId: id, quality: 'hq', codecs: [codec] });
       entity.mediaSourceData = source; entity.expectedQuality = 'hq';
       globalThis.__ymSongPatch.markExternal(id, url);
       return source;
@@ -123,8 +124,9 @@
       const container = row.querySelector('[class*="Meta_titleContainer"]');
       if (!container) continue;
       const existing = container.querySelector('[data-ymsp-external-mark]');
-      if (!track || track.isAvailable !== false || !patch.hasTrack(track.id)) { existing?.remove(); continue; }
+      if (!track || track.isAvailable !== false) { existing?.remove(); continue; }
       restoreCover(row, track);
+      if (!patch.hasTrack(track.id)) { existing?.remove(); continue; }
       row.style.cursor = 'pointer';
       for (const element of [row, ...row.querySelectorAll('[class*="_disabled__"]')]) {
         for (const name of [...element.classList]) if (name.includes('_disabled__')) element.classList.remove(name);

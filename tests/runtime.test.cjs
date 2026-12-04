@@ -43,6 +43,18 @@ test('native request, this, options and metadata survive; only audio source is r
 test('uncatalogued tracks do not cause any extra network requests and preserve object identity', async () => {
   const h = harness(); assert.equal(await h.resource.getFileInfo({ trackId: '999' }), h.original); assert.equal(h.calls.length, 0);
 });
+
+test('confirmed native aliases use only an existing catalog source and cannot overwrite exact IDs', async () => {
+  const h = harness();
+  assert.equal(h.runtime.registerAlias('456', '999'), false);
+  assert.equal(h.runtime.registerAlias('600000001000000', '123'), false);
+  assert.equal(h.runtime.registerAlias('123', '123'), false);
+  assert.equal(h.runtime.registerAlias('456', '123'), true);
+  assert.equal(h.runtime.hasTrack('456:789'), true);
+  const result = await h.runtime.externalAudio('456');
+  assert.equal(result, 'blob:music-application://desktop/test');
+  assert.equal(h.calls[0][0], url('123'));
+});
 test('native errors, including authorization failures, propagate as the same error', async () => {
   const error = Error('official authorization failure'), h = harness({ error });
   await assert.rejects(h.resource.getFileInfo({ trackId: '123' }), value => value === error); assert.equal(h.calls.length, 0);
@@ -60,6 +72,17 @@ test('explicit external playback uses the public catalog without invoking or rew
   assert.equal(h.runtime.markExternal('123', 'blob:music-application://desktop/test'), true);
   assert.equal(h.runtime.trackStatus('123'), 'replace');
   await assert.rejects(h.resource.getFileInfo({ trackId: '123' }), /official unavailable/);
+});
+
+test('M4A audio is detected from its container and keeps the native AAC-MP4 codec', async () => {
+  const h = harness({ fetcher: async target => {
+    const bytes = Buffer.alloc(512); bytes.writeUInt32BE(28, 0); bytes.write('ftypM4A ', 4);
+    const response = new Response(bytes); Object.defineProperty(response, 'url', { value: target }); return response;
+  } });
+  const result = await h.resource.getFileInfo({ trackId: '123' });
+  assert.equal(result.downloadInfo.codec, 'aac-mp4');
+  assert.equal(h.runtime.audioInfo('123').mime, 'audio/mp4');
+  assert.equal(result.downloadInfo.transport, 'raw');
 });
 
 test('external playback rejects unknown IDs, cancellation and non-audio sources', async () => {

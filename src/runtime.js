@@ -3,6 +3,7 @@
   'use strict';
   environment = environment || globalThis;
   const catalog = new Map(config.tracks);
+  const aliases = new Map();
   const blobs = new Map(), pending = new Map(), failures = new Map();
   const owners = new WeakMap();
   const stats = { requests: 0, replacements: 0, fallbacks: 0, downloadedBytes: 0 };
@@ -20,6 +21,13 @@
     if (events.length > 40) events.shift();
   }
   function idOf(value) { return /^(\d{1,20})(?::\d{1,20})?$/.exec(String(value ?? ''))?.[1] || ''; }
+  function hasTrack(value) { const id = idOf(value); return catalog.has(id) || aliases.has(id); }
+  function registerAlias(value, source) {
+    const id = idOf(value), canonical = idOf(source);
+    if (!id || /^6000000\d{8}$/.test(id) || !catalog.has(canonical) || catalog.has(id)) return false;
+    if (aliases.has(id) && aliases.get(id) !== canonical) return false;
+    aliases.set(id, canonical); return true;
+  }
   function validUrl(value) {
     try {
       const u = new URL(value);
@@ -55,7 +63,7 @@
     }
   }
   async function download(id, deadline, signal) {
-    const url = catalog.get(id);
+    const url = catalog.get(aliases.get(id) || id);
     if (!validUrl(url)) return null;
     if (now() - (failures.get(id) || 0) < 60_000) return null;
     prune();
@@ -88,8 +96,11 @@
         }
         const bytes = new Uint8Array(size); let offset = 0;
         for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-        if (size < 128 || !((bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51) || (bytes[0] === 255 && (bytes[1] & 224) === 224 && (bytes[1] & 6) !== 0))) throw Error('format');
-        const blob = environment.URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+        const mp3 = (bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51) || (bytes[0] === 255 && (bytes[1] & 224) === 224 && (bytes[1] & 6) !== 0);
+        const mp4 = String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp' && ['M4A ', 'M4B ', 'isom', 'iso2', 'mp41', 'mp42'].includes(String.fromCharCode(...bytes.subarray(8, 12)));
+        if (size < 128 || (!mp3 && !mp4)) throw Error('format');
+        const mime = mp4 ? 'audio/mp4' : 'audio/mpeg', codec = mp4 ? 'aac-mp4' : 'mp3';
+        const blob = environment.URL.createObjectURL(new Blob([bytes], { type: mime }));
         // Decode metadata before handing the URL to the native player. Never play a second audio.
         if (typeof environment.Audio === 'function' && !await new Promise(resolve => {
           const probe = new environment.Audio();
@@ -108,7 +119,7 @@
           if (controller.signal.aborted) finish(false);
           else { probe.src = blob; probe.load(); }
         })) { environment.URL.revokeObjectURL(blob); throw Error('decode'); }
-        blobs.set(id, { url: blob, used: now(), size, owners: new Set() }); retainedBytes += size; stats.downloadedBytes += size;
+        blobs.set(id, { url: blob, codec, mime, used: now(), size, owners: new Set() }); retainedBytes += size; stats.downloadedBytes += size;
         record('download', id);
         return blob;
       } catch {
@@ -126,23 +137,27 @@
   }
   async function replaceInfo(info, requestedId, signal, deadline) {
     const id = idOf(requestedId);
-    if (!id || /^6000000\d{8}$/.test(id) || !catalog.has(id) || !playable(info, id) || signal?.aborted) return info;
+    if (!id || /^6000000\d{8}$/.test(id) || !hasTrack(id) || !playable(info, id) || signal?.aborted) return info;
     const url = await download(id, deadline, signal);
     if (!url || signal?.aborted) { stats.fallbacks++; return info; }
-    const result = { ...info, codec: 'mp3', transport: 'raw', urls: [url], __ymsp: 1 };
+    const result = { ...info, codec: blobs.get(id)?.codec || 'mp3', transport: 'raw', urls: [url], __ymsp: 1 };
     // An encryption key and hash for the official file do not describe the replacement.
     for (const key of ['key', 'url', 'hash', 'md5']) delete result[key];
     stats.replacements++; record('replace', id); return result;
   }
   async function externalAudio(requestedId, signal) {
     const id = idOf(requestedId);
-    if (!id || !catalog.has(id) || /^6000000\d{8}$/.test(id)) return null;
+    if (!id || !hasTrack(id) || /^6000000\d{8}$/.test(id)) return null;
     return download(id, now() + (config.timeoutMs || 4500), signal);
   }
   function markExternal(requestedId, url) {
     const id = idOf(requestedId);
     if (blobs.get(id)?.url !== url) return false;
     stats.replacements++; record('replace', id); return true;
+  }
+  function audioInfo(requestedId) {
+    const item = blobs.get(idOf(requestedId));
+    return item ? { codec: item.codec, mime: item.mime } : null;
   }
   async function transform(result, params, signal, batch) {
     try {
@@ -178,5 +193,5 @@
       };
     }
   }
-  return Object.freeze({ install, retain, externalAudio, markExternal, hasTrack: id => catalog.has(idOf(id)), trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
+  return Object.freeze({ install, retain, externalAudio, audioInfo, markExternal, hasTrack, registerAlias, catalogIds: () => [...catalog.keys()], trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
 })

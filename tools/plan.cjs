@@ -17,6 +17,7 @@ function plan(archive, catalog) {
   const project = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/project.json'), 'utf8'));
   const badge = fs.readFileSync(path.join(__dirname, '../src/badge.js'), 'utf8');
   const likedFilter = fs.readFileSync(path.join(__dirname, '../src/liked-filter.js'), 'utf8');
+  const removedLibrary = fs.readFileSync(path.join(__dirname, '../src/removed-library.js'), 'utf8');
   const externalPlayer = fs.readFileSync(path.join(__dirname, '../src/external-player.js'), 'utf8');
   if (project.url !== null && !/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(project.url)) throw Error('Неверная ссылка проекта на GitHub');
   const changes = new Map();
@@ -41,7 +42,8 @@ function plan(archive, catalog) {
   player = player.replace(sourceGetter, 'class tN{get src(){if(this.data.__ymsp===1)globalThis.__ymSongPatch?.retain?.(this);var e,t;');
   const config = { version: VERSION, timeoutMs: 4500, tracks: catalog.tracks };
   resources = MARKER + '\n(()=>{"use strict";const __ymspRuntime=' + runtime + '(' + JSON.stringify(config) + ');' +
-    'try{Object.defineProperty(globalThis,"__ymSongPatch",{value:Object.freeze({snapshot:__ymspRuntime.snapshot,retain:__ymspRuntime.retain,externalAudio:__ymspRuntime.externalAudio,markExternal:__ymspRuntime.markExternal,trackStatus:__ymspRuntime.trackStatus,hasTrack:__ymspRuntime.hasTrack}),configurable:true})}catch{}\n' +
+    'try{Object.defineProperty(globalThis,"__ymSongPatch",{value:Object.freeze({snapshot:__ymspRuntime.snapshot,retain:__ymspRuntime.retain,externalAudio:__ymspRuntime.externalAudio,audioInfo:__ymspRuntime.audioInfo,markExternal:__ymspRuntime.markExternal,trackStatus:__ymspRuntime.trackStatus,hasTrack:__ymspRuntime.hasTrack,catalogIds:__ymspRuntime.catalogIds,registerAlias:__ymspRuntime.registerAlias}),configurable:true})}catch{}\n' +
+    'try{Object.defineProperty(globalThis,"__ymspRemovedLibrary",{value:' + removedLibrary + '(),configurable:true})}catch{}\n' +
     (project.url ? 'try{' + badge + '(' + JSON.stringify(project.url) + ')}catch{}\n' : '') + 'try{' + likedFilter + '();' + externalPlayer + '()}catch{}\n' + resources + '\n})();';
   new vm.Script(resources, { filename: RESOURCE }); new vm.Script(player, { filename: PLAYER });
   changes.set(RESOURCE, Buffer.from(resources)); changes.set(PLAYER, Buffer.from(player));
