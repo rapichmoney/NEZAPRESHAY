@@ -66,6 +66,10 @@ internal static class Updater
             if (FileVersionInfo.GetVersionInfo(candidate).FileVersion != latest.ToString(3) + ".0") throw new InvalidDataException("Unexpected update version");
             // Same-directory atomic replacement after this launcher exits. Music is not stopped.
             string script = "$ErrorActionPreference='Stop'; $p=" + Quote(executable) + "; $n=" + Quote(candidate) + "; $log=" + Quote(logPath) + "; try { Wait-Process -Id " + Process.GetCurrentProcess().Id + " -ErrorAction SilentlyContinue; if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($p)) -ne [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($n))) { throw 'Invalid update path' }; $b=$p+'.previous'; [IO.File]::Replace($n,$p,$b); try { Start-Process -FilePath $p -WindowStyle Hidden; Remove-Item -LiteralPath $b -ErrorAction SilentlyContinue; [IO.File]::WriteAllText($log,'Updated to " + tag + "') } catch { [IO.File]::Replace($b,$p,$null); throw } } catch { [IO.File]::WriteAllText($log,$_.Exception.Message); if(Test-Path -LiteralPath $n){Remove-Item -LiteralPath $n}; $env:YMSP_SKIP_UPDATE_ONCE='1'; Start-Process -FilePath $p -WindowStyle Hidden }";
+            // Pass only the supported route parameters to the next version.
+            var route = new System.Collections.Generic.List<string>();
+            foreach (var value in Environment.GetCommandLineArgs()) if (value == "--launch" || value.StartsWith("--qa-port=", StringComparison.Ordinal) || value.StartsWith("yandexmusic://", StringComparison.OrdinalIgnoreCase)) route.Add("\"" + value.Replace("\"", "\\\"") + "\"");
+            if (route.Count > 0) script = script.Replace("Start-Process -FilePath $p -WindowStyle Hidden", "Start-Process -FilePath $p -ArgumentList " + Quote(String.Join(" ", route)) + " -WindowStyle Hidden");
             string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
             Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded) { UseShellExecute = false, CreateNoWindow = true });
             File.WriteAllText(logPath, "Verified update " + tag + "; replacing launcher");

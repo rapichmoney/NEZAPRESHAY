@@ -7,10 +7,15 @@
   const owners = new WeakMap();
   const stats = { requests: 0, replacements: 0, fallbacks: 0, downloadedBytes: 0 };
   const events = [];
+  const trackStates = new Map();
   const maxBytes = 128 * 1024 * 1024, lifetime = 30 * 60 * 1000;
   let retainedBytes = 0;
   const now = () => (environment.Date || Date).now();
   function record(type, id) {
+    if (type === 'replace' || type === 'fallback') {
+      trackStates.delete(id); trackStates.set(id, type);
+      if (trackStates.size > 256) trackStates.delete(trackStates.keys().next().value);
+    }
     events.push({ type, id, at: now() });
     if (events.length > 40) events.shift();
   }
@@ -163,5 +168,5 @@
       };
     }
   }
-  return Object.freeze({ install, retain, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
+  return Object.freeze({ install, retain, trackStatus: id => trackStates.get(idOf(id)) || null, snapshot: () => ({ version: config.version, catalogCount: catalog.size, ...stats, retainedBytes, inFlight: pending.size, events: events.map(event => ({ ...event })) }) });
 })

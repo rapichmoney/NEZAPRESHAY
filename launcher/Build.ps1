@@ -21,6 +21,6 @@ $executable = Join-Path $destination 'YandexMusic-UNCENSORED.exe'
 $version = (Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'package.json') | ConvertFrom-Json).version
 $assemblyInfo = Join-Path $destination 'AssemblyInfo.cs'
 [IO.File]::WriteAllText($assemblyInfo, '[assembly:System.Reflection.AssemblyVersion("' + $version + '.0")][assembly:System.Reflection.AssemblyFileVersion("' + $version + '.0")]', [Text.Encoding]::UTF8)
-& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /utf8output "/out:$executable" "/resource:$payloadPath,SongPatch.Payload" /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Web.Extensions.dll (Join-Path $PSScriptRoot 'Program.cs') (Join-Path $PSScriptRoot 'Updater.cs') $assemblyInfo
+& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /utf8output "/out:$executable" "/resource:$payloadPath,SongPatch.Payload" "/resource:$(Join-Path $PSScriptRoot 'Integration.ps1'),SongPatch.Integration" /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Web.Extensions.dll (Join-Path $PSScriptRoot 'Program.cs') (Join-Path $PSScriptRoot 'Integration.cs') (Join-Path $PSScriptRoot 'Updater.cs') $assemblyInfo
 if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed' }
 Get-FileHash -LiteralPath $executable -Algorithm SHA256

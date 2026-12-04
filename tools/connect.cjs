@@ -11,6 +11,8 @@ const ROOT = path.resolve(__dirname, '..');
 async function main() {
   const appArg = process.argv.slice(2).find(arg => !arg.startsWith('--'));
   const qaPort = process.argv.slice(2).find(arg => arg.startsWith('--qa-port='))?.split('=')[1];
+  const deepLink = process.argv.slice(2).find(arg => arg.startsWith('--deeplink='))?.slice(11);
+  if (deepLink && (!/^yandexmusic:\/\//i.test(deepLink) || deepLink.length > 4096 || /[\r\n\0]/.test(deepLink))) throw Error('Неверная ссылка Яндекс Музыки');
   if (qaPort && (!/^\d+$/.test(qaPort) || Number(qaPort) < 1024 || Number(qaPort) > 65535)) throw Error('Invalid QA port');
   const loc = locations(appArg);
   if (running(loc.app)) {
@@ -18,7 +20,7 @@ async function main() {
     const found = cp.execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true, env: { ...process.env, YMSP_APP_DIRECTORY: loc.app } }).trim();
     if (found === 'found') {
       const environment = { ...process.env }; delete environment.ELECTRON_RUN_AS_NODE;
-      cp.spawn(loc.executable, [], { cwd: loc.app, env: environment, windowsHide: true, detached: true, stdio: 'ignore' }).unref();
+      cp.spawn(loc.executable, deepLink ? [deepLink] : [], { cwd: loc.app, env: environment, windowsHide: true, detached: true, stdio: 'ignore' }).unref();
       console.log(JSON.stringify({ state: 'already-running', action: 'focused' })); return;
     }
     throw Error('Музыка открыта без подмены. Закрой её, включая значок в трее, и запусти этот ярлык ещё раз.');
@@ -106,6 +108,7 @@ async function main() {
     const unchanged = originalArchiveHash === hash(fs.readFileSync(loc.archive)) && originalExeHash === hash(fs.readFileSync(loc.executable));
     if (!unchanged) throw Error('Файлы клиента изменились во время запуска');
     success = true;
+    if (deepLink) cp.spawn(loc.executable, [deepLink], { cwd: loc.app, env: environment, windowsHide: true, detached: true, stdio: 'ignore' }).unref();
     console.log(JSON.stringify({ state: 'connected', clientVersion: planned.version, patchVersion: VERSION, catalogIds: catalog.tracks.length, filesSuppliedInMemory: result.fulfilled,
       installedFilesUnchanged: true, externalInspectorClosed: true, rendererDebugPortForQA: qaPort ? Number(qaPort) : null }, null, 2));
   } finally {

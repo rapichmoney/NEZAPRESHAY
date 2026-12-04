@@ -18,9 +18,24 @@ internal static class Program
         string tempPayload = null;
         try
         {
-            if (Updater.TryUpdate()) return 0;
             string app = FindMusic();
             if (app == null) throw new Exception("Не найдена установленная Яндекс Музыка. Установи официальный клиент и запусти UNCENSORED ещё раз.");
+            if (Array.IndexOf(args, "--uninstall") >= 0)
+            {
+                Integration.Uninstall(app);
+                MessageBox.Show("Обычные ярлыки и ссылки Яндекс Музыки восстановлены. Перезапусти Музыку, чтобы отключить подмену.", "UNCENSORED", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return 0;
+            }
+            if (!Integration.IsInstalledExecutable)
+            {
+                Integration.Install(app);
+                var installed = new ProcessStartInfo(Integration.Exe, "--launch" + DeepLinkArgument(args) + QaArgument(args)) { UseShellExecute = false, CreateNoWindow = true };
+                Process.Start(installed);
+                return 0;
+            }
+            Integration.Install(app);
+            if (Array.IndexOf(args, "--repair-only") >= 0) return 0;
+            if (Updater.TryUpdate()) return 0;
             byte[] payload;
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("SongPatch.Payload"))
             using (var memory = new MemoryStream())
@@ -51,7 +66,8 @@ internal static class Program
             // Electron loads its DLLs beside the executable. The signed original stays untouched.
             runtime = Path.Combine(app, ".songpatch-runtime-" + Guid.NewGuid().ToString("N") + ".exe");
             File.Copy(executable, runtime);
-            var start = new ProcessStartInfo(runtime, Quote(Path.Combine(tempPayload, "tools", "connect.cjs")) + " " + Quote(app));
+            string deepLink = FindDeepLink(args);
+            var start = new ProcessStartInfo(runtime, Quote(Path.Combine(tempPayload, "tools", "connect.cjs")) + " " + Quote(app) + (deepLink == null ? "" : " " + Quote("--deeplink=" + deepLink)) + QaArgument(args));
             start.UseShellExecute = false;
             start.CreateNoWindow = true;
             start.WorkingDirectory = app;
@@ -74,6 +90,7 @@ internal static class Program
             string log = "payload=" + digest + Environment.NewLine + "exit=" + exitCode + Environment.NewLine + output + errors;
             try { File.WriteAllText(Path.Combine(baseDirectory, "last-launch.txt"), log, Encoding.UTF8); } catch { }
             if (exitCode != 0) throw new Exception(errors.Length > 0 ? errors.ToString().Trim() : "Не удалось подключить подмену. Закрой Музыку и повтори запуск.");
+            Integration.Install(app);
             return 0;
         }
         catch (Exception error)
@@ -94,6 +111,17 @@ internal static class Program
         }
     }
     private static string Quote(string value) { return "\"" + value.Replace("\"", "\\\"") + "\""; }
+    private static string FindDeepLink(string[] args)
+    {
+        foreach (var value in args) if (value.StartsWith("yandexmusic://", StringComparison.OrdinalIgnoreCase) && value.Length <= 4096 && value.IndexOfAny(new[] {'\r','\n','\0','"'}) < 0) return value;
+        return null;
+    }
+    private static string DeepLinkArgument(string[] args) { string value = FindDeepLink(args); return value == null ? "" : " " + Quote(value); }
+    private static string QaArgument(string[] args)
+    {
+        foreach (var value in args) if (value.StartsWith("--qa-port=", StringComparison.Ordinal)) { int port; if (int.TryParse(value.Substring(10), out port) && port >= 1024 && port <= 65535) return " --qa-port=" + port; }
+        return "";
+    }
     private static string FindMusic()
     {
         string standard = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "YandexMusic");
@@ -108,11 +136,16 @@ internal static class Program
                 string display = Convert.ToString(key.GetValue("DisplayName"));
                 if (!display.Contains("Яндекс Музыка") && !display.Contains("Yandex Music")) continue;
                 string location = Convert.ToString(key.GetValue("InstallLocation"));
-                if (File.Exists(Path.Combine(location, "Яндекс Музыка.exe"))) return location;
+                if (AllowedMusicDirectory(location) && File.Exists(Path.Combine(location, "Яндекс Музыка.exe"))) return location;
                 string command = Convert.ToString(key.GetValue("UninstallString")).Trim('"');
-                if (File.Exists(Path.Combine(Path.GetDirectoryName(command) ?? "", "Яндекс Музыка.exe"))) return Path.GetDirectoryName(command);
+                string candidate = Path.GetDirectoryName(command) ?? "";
+                if (AllowedMusicDirectory(candidate) && File.Exists(Path.Combine(candidate, "Яндекс Музыка.exe"))) return candidate;
             }
         }
         return null;
+    }
+    private static bool AllowedMusicDirectory(string directory)
+    {
+        return !String.IsNullOrWhiteSpace(directory) && directory.IndexOf("WindowsApps", StringComparison.OrdinalIgnoreCase) < 0 && directory.IndexOf("A025C540.Yandex.Music", StringComparison.OrdinalIgnoreCase) < 0;
     }
 }
