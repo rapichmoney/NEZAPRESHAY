@@ -10,7 +10,21 @@ $protocol='HKCU:\Software\Classes\yandexmusic\shell\open\command'
 $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $uninstall='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\YandexMusicUNCENSORED'
 $shell=New-Object -ComObject WScript.Shell
-function Save-State($state){$tmp=$manifest+'.tmp';$state|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $tmp -Encoding UTF8;Move-Item -LiteralPath $tmp -Destination $manifest -Force}
+function Save-State($state){
+    $tmp=$manifest+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+    try{
+        [IO.File]::WriteAllText($tmp,($state|ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($true))
+        if([IO.File]::Exists($manifest)){[IO.File]::Replace($tmp,$manifest,$tmp+'.previous');[IO.File]::Delete($tmp+'.previous')}
+        else{[IO.File]::Move($tmp,$manifest)}
+    }finally{if([IO.File]::Exists($tmp)){[IO.File]::Delete($tmp)}}
+}
+$integrationLock=$null
+$deadline=[DateTime]::UtcNow.AddSeconds(120)
+while($null -eq $integrationLock){
+    try{$integrationLock=[IO.File]::Open((Join-Path $root 'integration.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)}
+    catch [IO.IOException]{if([DateTime]::UtcNow -ge $deadline){throw};Start-Sleep -Milliseconds 100}
+}
+try{
 if(Test-Path -LiteralPath $manifest){$state=Get-Content -Raw -LiteralPath $manifest|ConvertFrom-Json}
 else{$state=[pscustomobject]@{Version=1;Shortcuts=@();Registry=@();Created=@()}}
 if($Remove){
@@ -66,3 +80,5 @@ New-Item -Path $uninstall -Force|Out-Null
 @{DisplayName='НЕЗАПРЕЩАЙ / NEZAPRESHAY / Yandex Music client';DisplayVersion=$env:YMSP_VERSION;Publisher='rapichmoney';InstallLocation=$root;DisplayIcon=$official+',0';UninstallString='"'+$target+'" --uninstall';NoModify=1;NoRepair=1}.GetEnumerator()|ForEach-Object{New-ItemProperty -LiteralPath $uninstall -Name $_.Key -Value $_.Value -Force|Out-Null}
 Save-State $state
 Write-Output ('Installed. Shortcuts: '+$state.Shortcuts.Count+'; registry entries: '+$state.Registry.Count)
+
+}finally{if($integrationLock){$integrationLock.Dispose()}}
