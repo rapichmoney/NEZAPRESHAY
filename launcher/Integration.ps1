@@ -43,7 +43,8 @@ function Set-BackedValue($path,$name,$value){
 $roots=@([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('Startup'),(Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'))
 foreach($folder in $roots){
     if(!(Test-Path -LiteralPath $folder)){continue}
-    foreach($file in Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -Recurse -ErrorAction SilentlyContinue){
+    foreach($file in Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue){
+        if($file.Extension -ne '.lnk'){continue}
         $link=$shell.CreateShortcut($file.FullName)
         if($link.TargetPath -ne $official -and !($link.TargetPath -eq $target -or $link.TargetPath -eq (Join-Path $root 'YandexMusic-UNCENSORED.exe') -and ($state.Shortcuts|Where-Object Path -eq $file.FullName))){continue}
         if(!($state.Shortcuts|Where-Object Path -eq $file.FullName)){$state.Shortcuts+=@([pscustomobject]@{Path=$file.FullName;Target=$link.TargetPath;Arguments=$link.Arguments;Directory=$link.WorkingDirectory;Icon=$link.IconLocation});Save-State $state}
