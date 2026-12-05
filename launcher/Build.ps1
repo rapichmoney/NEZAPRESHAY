@@ -1,4 +1,4 @@
-param([string]$OutputDirectory = (Join-Path $PSScriptRoot '..\artifacts\exe'))
+﻿param([string]$OutputDirectory = (Join-Path $PSScriptRoot '..\artifacts\exe'))
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $destination = [IO.Path]::GetFullPath($OutputDirectory)
@@ -17,7 +17,7 @@ try {
     }
 } finally { $zip.Dispose() }
 $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$executable = Join-Path $destination 'YandexMusic-UNCENSORED.exe'
+$executable = Join-Path $destination 'NEZAPRESHAY.exe'
 $version = (Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'package.json') | ConvertFrom-Json).version
 $assemblyInfo = Join-Path $destination 'AssemblyInfo.cs'
 [IO.File]::WriteAllText($assemblyInfo, '[assembly:System.Reflection.AssemblyVersion("' + $version + '.0")][assembly:System.Reflection.AssemblyFileVersion("' + $version + '.0")]', [Text.Encoding]::UTF8)

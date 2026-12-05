@@ -19,11 +19,11 @@ internal static class Program
         try
         {
             string app = FindMusic();
-            if (app == null) throw new Exception("Не найдена установленная Яндекс Музыка. Установи официальный клиент и запусти UNCENSORED ещё раз.");
+            if (app == null) throw new Exception("Не найдена установленная Яндекс Музыка. Установи официальный клиент и запусти НЕЗАПРЕЩАЙ ещё раз.");
             if (Array.IndexOf(args, "--uninstall") >= 0)
             {
                 Integration.Uninstall(app);
-                MessageBox.Show("Обычные ярлыки и ссылки Яндекс Музыки восстановлены. Перезапусти Музыку, чтобы отключить подмену.", "UNCENSORED", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Обычные ярлыки и ссылки Яндекс Музыки восстановлены. Перезапусти Музыку, чтобы отключить подмену.", "НЕЗАПРЕЩАЙ", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;
             }
             if (!Integration.IsInstalledExecutable)
@@ -95,7 +95,7 @@ internal static class Program
         }
         catch (Exception error)
         {
-            MessageBox.Show(error.Message, "UNCENSORED — Яндекс Музыка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(error.Message, "НЕЗАПРЕЩАЙ — Яндекс Музыка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
         finally

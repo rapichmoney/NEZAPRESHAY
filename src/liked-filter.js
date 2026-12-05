@@ -166,12 +166,12 @@
         list.addEventListener('click', event => { if (event.target.closest('[role="tab"]')) { disable(); refresh(); } }, true);
         boundLists.add(list);
       }
-      for (const [mode, label] of [['catalog', 'UNCENSORED'], ['removed', 'Удалённые']]) {
+      for (const [mode, label] of [['catalog', 'НЕЗАПРЕЩАЙ'], ['removed', 'Удалённые']]) {
         let button = list.querySelector('[data-ymsp-liked-filter="' + mode + '"]');
         if (!button) {
           const item = document.createElement('li'); item.dataset.ymspLikedFilterItem = ''; item.className = sample.parentElement.className;
           button = document.createElement('button'); button.type = 'button'; button.dataset.ymspLikedFilter = mode;
-          button.title = mode === 'removed' ? 'Общий список недоступных записей из каталога и «Мне нравится»' : 'Понравившиеся треки из каталога UNCENSORED';
+          button.title = mode === 'removed' ? 'Общий список недоступных записей из каталога и «Мне нравится»' : 'Понравившиеся треки из каталога НЕЗАПРЕЩАЙ';
           button.addEventListener('click', () => toggle(mode));
           const after = mode === 'catalog' ? sample.parentElement : list.querySelector('[data-ymsp-liked-filter="catalog"]').parentElement;
           item.append(button); after.after(item);

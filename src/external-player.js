@@ -36,7 +36,7 @@
       if (!externalEntities.has(entity)) return Reflect.apply(single, this, arguments);
       const id = entity.data.meta.id;
       const url = await globalThis.__ymSongPatch.externalAudio(id, request.signal);
-      if (!url) throw Error('UNCENSORED: внешняя запись недоступна');
+      if (!url) throw Error('НЕЗАПРЕЩАЙ: внешняя запись недоступна');
       const codec = globalThis.__ymSongPatch.audioInfo?.(id)?.codec || 'mp3';
       const source = this.createMediaSource({ downloadInfo: { trackId: id, codec, transport: 'raw', urls: [url], quality: 'hq', __ymsp: 1 }, trackId: id, quality: 'hq', codecs: [codec] });
       entity.mediaSourceData = source; entity.expectedQuality = 'hq';
@@ -134,13 +134,13 @@
       for (const button of row.querySelectorAll('button[data-test-id="PLAY_BUTTON"]')) button.disabled = false;
       if (existing) continue;
       const mark = document.createElement('span'); mark.dataset.ymspExternalMark = '';
-      mark.textContent = 'UNCENSORED'; mark.title = 'Внешняя запись в штатном плеере';
+      mark.textContent = 'НЕЗАПРЕЩАЙ'; mark.title = 'Внешняя запись в штатном плеере';
       mark.style.cssText = 'display:inline-flex;flex:none;margin-inline:6px;padding:1px 4px;border:1px solid currentColor;border-radius:3px;font-size:9px;line-height:12px;color:#a6a6ab;cursor:pointer';
       container.append(mark);
     }
     if (external) {
       const mark = document.querySelector('[data-ymsp-track-mark]');
-      if (mark) mark.title = 'UNCENSORED · Внешняя запись';
+      if (mark) mark.title = 'НЕЗАПРЕЩАЙ · Внешняя запись';
     }
   }
   function start() {

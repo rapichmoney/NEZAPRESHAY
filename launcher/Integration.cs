@@ -9,7 +9,7 @@ using Microsoft.Win32;
 internal static class Integration
 {
     internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YandexMusicSongPatch", "installed");
-    internal static readonly string Exe = Path.Combine(Root, "YandexMusic-UNCENSORED.exe");
+    internal static readonly string Exe = Path.Combine(Root, "NEZAPRESHAY.exe");
     private static string Quote(string value) { return "'" + value.Replace("'", "''") + "'"; }
     internal static bool IsInstalled { get { return File.Exists(Path.Combine(Root, "integration.json")); } }
     internal static bool IsInstalledExecutable { get { return String.Equals(Path.GetFullPath(Assembly.GetExecutingAssembly().Location), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase); } }

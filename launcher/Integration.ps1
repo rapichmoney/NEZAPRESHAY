@@ -26,7 +26,7 @@ if($Remove){
         if($entry.Existed){New-ItemProperty -LiteralPath $entry.Path -Name $entry.Name -Value $entry.Value -PropertyType String -Force|Out-Null}
         else{Remove-ItemProperty -LiteralPath $entry.Path -Name $entry.Name -ErrorAction SilentlyContinue}
     }
-    foreach($file in $state.Created){if(Test-Path -LiteralPath $file){$link=$shell.CreateShortcut($file);if($link.TargetPath -eq $target){Remove-Item -LiteralPath $file}}}
+    foreach($file in $state.Created){if(Test-Path -LiteralPath $file){$link=$shell.CreateShortcut($file);if($link.TargetPath -eq $target -or $link.TargetPath -eq (Join-Path $root 'YandexMusic-UNCENSORED.exe')){Remove-Item -LiteralPath $file}}}
     if(Test-Path -LiteralPath $uninstall){Remove-Item -LiteralPath $uninstall -Recurse}
     if(Test-Path -LiteralPath $manifest){Move-Item -LiteralPath $manifest -Destination ($manifest+'.removed') -Force}
     Write-Output 'Integration removed; original launch settings restored.';exit 0
@@ -45,7 +45,7 @@ foreach($folder in $roots){
     if(!(Test-Path -LiteralPath $folder)){continue}
     foreach($file in Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -Recurse -ErrorAction SilentlyContinue){
         $link=$shell.CreateShortcut($file.FullName)
-        if($link.TargetPath -ne $official -and !($link.TargetPath -eq $target -and ($state.Shortcuts|Where-Object Path -eq $file.FullName))){continue}
+        if($link.TargetPath -ne $official -and !($link.TargetPath -eq $target -or $link.TargetPath -eq (Join-Path $root 'YandexMusic-UNCENSORED.exe') -and ($state.Shortcuts|Where-Object Path -eq $file.FullName))){continue}
         if(!($state.Shortcuts|Where-Object Path -eq $file.FullName)){$state.Shortcuts+=@([pscustomobject]@{Path=$file.FullName;Target=$link.TargetPath;Arguments=$link.Arguments;Directory=$link.WorkingDirectory;Icon=$link.IconLocation});Save-State $state}
         $previous=$state.Shortcuts|Where-Object Path -eq $file.FullName|Select-Object -First 1
         $port=[regex]::Match($previous.Arguments,'--remote-debugging-port[= ](\d+)').Groups[1].Value
@@ -54,7 +54,7 @@ foreach($folder in $roots){
 }
 $knownPorts=@($state.Shortcuts|ForEach-Object {[regex]::Match($_.Arguments,'--remote-debugging-port[= ](\d+)').Groups[1].Value}|Where-Object {$_}|Select-Object -Unique)
 $launchArguments='--launch'+$(if($knownPorts.Count -eq 1){' --qa-port='+$knownPorts[0]}else{''})
-foreach($path in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Яндекс Музыка.lnk'),(Join-Path ([Environment]::GetFolderPath('Programs')) 'Яндекс Музыка (UNCENSORED).lnk'))){
+foreach($path in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Яндекс Музыка.lnk'),(Join-Path ([Environment]::GetFolderPath('Programs')) 'НЕЗАПРЕЩАЙ.lnk'))){
     if(Test-Path -LiteralPath $path){if($state.Created -notcontains $path){continue}}
     else{$state.Created+=@($path);Save-State $state}
     $link=$shell.CreateShortcut($path);$link.TargetPath=$target;$link.Arguments=$launchArguments;$link.WorkingDirectory=$root;$link.IconLocation=$official+',0';$link.Save()
@@ -62,6 +62,6 @@ foreach($path in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Янд�
 Set-BackedValue $protocol '(default)' ('"'+$target+'" '+$launchArguments+' "%1"')
 if(Test-Path -LiteralPath $run){foreach($property in (Get-ItemProperty -LiteralPath $run).PSObject.Properties){if($property.Name -like 'PS*' -or $property.Value -isnot [string]){continue};if($property.Value.IndexOf($official,[StringComparison]::OrdinalIgnoreCase) -ge 0){Set-BackedValue $run $property.Name ('"'+$target+'" --launch')}}}
 New-Item -Path $uninstall -Force|Out-Null
-@{DisplayName='Незапрещай — Яндекс Музыка UNCENSORED';DisplayVersion=$env:YMSP_VERSION;Publisher='rapichmoney';InstallLocation=$root;DisplayIcon=$official+',0';UninstallString='"'+$target+'" --uninstall';NoModify=1;NoRepair=1}.GetEnumerator()|ForEach-Object{New-ItemProperty -LiteralPath $uninstall -Name $_.Key -Value $_.Value -Force|Out-Null}
+@{DisplayName='НЕЗАПРЕЩАЙ / NEZAPRESHAY / Yandex Music client';DisplayVersion=$env:YMSP_VERSION;Publisher='rapichmoney';InstallLocation=$root;DisplayIcon=$official+',0';UninstallString='"'+$target+'" --uninstall';NoModify=1;NoRepair=1}.GetEnumerator()|ForEach-Object{New-ItemProperty -LiteralPath $uninstall -Name $_.Key -Value $_.Value -Force|Out-Null}
 Save-State $state
 Write-Output ('Installed. Shortcuts: '+$state.Shortcuts.Count+'; registry entries: '+$state.Registry.Count)

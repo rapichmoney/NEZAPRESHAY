@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -17,7 +17,7 @@ internal static class Updater
     {
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         var request = (HttpWebRequest)WebRequest.Create(url);
-        request.UserAgent = "YandexMusic-SongPatch-Launcher";
+        request.UserAgent = "NEZAPRESHAY-Launcher";
         request.Timeout = 5000; request.ReadWriteTimeout = 10000;
         using (var response = (HttpWebResponse)request.GetResponse())
         using (var input = response.GetResponseStream())
@@ -49,12 +49,12 @@ internal static class Updater
             foreach (var item in (IEnumerable)release["assets"])
             {
                 var entry = (Dictionary<string, object>)item;
-                if (Convert.ToString(entry["name"]) == "YandexMusic-UNCENSORED.exe") { asset = entry; break; }
+                if (Convert.ToString(entry["name"]) == "NEZAPRESHAY.exe") { asset = entry; break; }
             }
             if (asset == null) return false;
             string url = Convert.ToString(asset["browser_download_url"]);
             string expected = Convert.ToString(asset["digest"]);
-            string exactUrl = "https://github.com/rapichmoney/NEZAPRESHAY/releases/download/" + Convert.ToString(release["tag_name"]) + "/YandexMusic-UNCENSORED.exe";
+            string exactUrl = "https://github.com/rapichmoney/NEZAPRESHAY/releases/download/" + Convert.ToString(release["tag_name"]) + "/NEZAPRESHAY.exe";
             if (url != exactUrl || !System.Text.RegularExpressions.Regex.IsMatch(expected, "^sha256:[a-f0-9]{64}$")) throw new InvalidDataException("Invalid update source or checksum");
             byte[] bytes = Download(url, 16 * 1024 * 1024);
             string actual;
