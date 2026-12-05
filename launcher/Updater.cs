@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 
 internal static class Updater
 {
-    private const string Api = "https://api.github.com/repos/rapichmoney/YandexMusic-SongPatch/releases/latest";
+    private const string Api = "https://api.github.com/repos/rapichmoney/NEZAPRESHAY/releases/latest";
     private static string Quote(string value) { return "'" + value.Replace("'", "''") + "'"; }
     private static byte[] Download(string url, int limit)
     {
@@ -54,7 +54,7 @@ internal static class Updater
             if (asset == null) return false;
             string url = Convert.ToString(asset["browser_download_url"]);
             string expected = Convert.ToString(asset["digest"]);
-            string exactUrl = "https://github.com/rapichmoney/YandexMusic-SongPatch/releases/download/" + Convert.ToString(release["tag_name"]) + "/YandexMusic-UNCENSORED.exe";
+            string exactUrl = "https://github.com/rapichmoney/NEZAPRESHAY/releases/download/" + Convert.ToString(release["tag_name"]) + "/YandexMusic-UNCENSORED.exe";
             if (url != exactUrl || !System.Text.RegularExpressions.Regex.IsMatch(expected, "^sha256:[a-f0-9]{64}$")) throw new InvalidDataException("Invalid update source or checksum");
             byte[] bytes = Download(url, 16 * 1024 * 1024);
             string actual;

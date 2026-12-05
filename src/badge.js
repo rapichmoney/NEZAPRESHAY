@@ -83,7 +83,7 @@
       const section = document.createElement('div'); section.className = 'section';
       const button = document.createElement('button'); button.type = 'button';
       button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', 'ymsp-menu-details');
-      button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"/></svg><span class="name">UNCENSORED</span><span class="state">Подключено</span><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>';
+      button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"/></svg><span class="name">Незапрещай</span><span class="state">Подключено</span><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>';
       const details = document.createElement('div'); details.id = 'ymsp-menu-details'; details.className = 'details'; details.hidden = true;
       const summary = document.createElement('p');
       const link = document.createElement('a'); link.href = projectUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';

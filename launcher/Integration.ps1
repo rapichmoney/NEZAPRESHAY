@@ -1,4 +1,4 @@
-param([switch]$Remove)
+﻿param([switch]$Remove)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 $target=$env:YMSP_INSTALLED_EXE
@@ -62,6 +62,6 @@ foreach($path in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Янд�
 Set-BackedValue $protocol '(default)' ('"'+$target+'" '+$launchArguments+' "%1"')
 if(Test-Path -LiteralPath $run){foreach($property in (Get-ItemProperty -LiteralPath $run).PSObject.Properties){if($property.Name -like 'PS*' -or $property.Value -isnot [string]){continue};if($property.Value.IndexOf($official,[StringComparison]::OrdinalIgnoreCase) -ge 0){Set-BackedValue $run $property.Name ('"'+$target+'" --launch')}}}
 New-Item -Path $uninstall -Force|Out-Null
-@{DisplayName='Яндекс Музыка — UNCENSORED';DisplayVersion=$env:YMSP_VERSION;Publisher='rapichmoney';InstallLocation=$root;DisplayIcon=$official+',0';UninstallString='"'+$target+'" --uninstall';NoModify=1;NoRepair=1}.GetEnumerator()|ForEach-Object{New-ItemProperty -LiteralPath $uninstall -Name $_.Key -Value $_.Value -Force|Out-Null}
+@{DisplayName='Незапрещай — Яндекс Музыка UNCENSORED';DisplayVersion=$env:YMSP_VERSION;Publisher='rapichmoney';InstallLocation=$root;DisplayIcon=$official+',0';UninstallString='"'+$target+'" --uninstall';NoModify=1;NoRepair=1}.GetEnumerator()|ForEach-Object{New-ItemProperty -LiteralPath $uninstall -Name $_.Key -Value $_.Value -Force|Out-Null}
 Save-State $state
 Write-Output ('Installed. Shortcuts: '+$state.Shortcuts.Count+'; registry entries: '+$state.Registry.Count)

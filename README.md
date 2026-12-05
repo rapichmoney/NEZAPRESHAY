@@ -1,8 +1,10 @@
-# Яндекс Музыка · UNCENSORED
+# Незапрещай
+
+UNCENSORED для установленной Яндекс Музыки на Windows.
 
 Подмена песен в установленной Яндекс Музыке. Установи один раз, затем открывай Музыку привычным ярлыком.
 
-**[Скачать EXE](https://github.com/rapichmoney/YandexMusic-SongPatch/releases/latest/download/YandexMusic-UNCENSORED.exe)** → запустить → включить трек.
+**[Скачать EXE](https://github.com/rapichmoney/NEZAPRESHAY/releases/latest/download/YandexMusic-UNCENSORED.exe)** → запустить → включить трек.
 
 Нужен официальный клиент Windows. Проверены сборки 5.129.0 и 5.130.1. EXE и архив клиента не переписываются.
 
@@ -28,9 +30,9 @@
 
 С версии 0.1.4 EXE сам проверяет обновления в GitHub Releases и сверяет SHA-256 перед заменой. При ошибке сети запускает текущую версию. Для перехода с 0.1.3 один раз скачай новый EXE.
 
-[![Яндекс Музыка, OSTROVOK и UNCENSORED 0.1.3](docs/images/demo-preview.jpg)](https://github.com/rapichmoney/YandexMusic-SongPatch/releases/download/v0.1.3/UNCENSORED-OSTROVOK-demo.mp4)
+[![Яндекс Музыка, OSTROVOK и UNCENSORED 0.1.3](docs/images/demo-preview.jpg)](https://github.com/rapichmoney/NEZAPRESHAY/releases/download/v0.1.3/UNCENSORED-OSTROVOK-demo.mp4)
 
-**[Смотреть видео со звуком](https://github.com/rapichmoney/YandexMusic-SongPatch/releases/download/v0.1.3/UNCENSORED-OSTROVOK-demo.mp4)** — Anacondaz «Мама, я люблю», участок **0:14–0:30**. В кадре — Яндекс Музыка, подсветка слов в OSTROVOK и **UNCENSORED 0.1.3**. Данные профиля размыты.
+**[Смотреть видео со звуком](https://github.com/rapichmoney/NEZAPRESHAY/releases/download/v0.1.3/UNCENSORED-OSTROVOK-demo.mp4)** — Anacondaz «Мама, я люблю», участок **0:14–0:30**. В кадре — Яндекс Музыка, подсветка слов в OSTROVOK и **UNCENSORED 0.1.3**. Данные профиля размыты.
 
 ## Что происходит
 
