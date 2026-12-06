@@ -171,3 +171,20 @@ test('a detached native source keeps its blob alive after a long pause', async (
   await h.resource.getFileInfo({ trackId: '124' });
   assert.equal(h.revoked.length, 0); assert.equal(nativeSource.data.urls[0], result.downloadInfo.urls[0]);
 });
+
+for (const brand of ['iso5', 'iso6', 'dash']) test(`fragmented MP4 ${brand} with mp41 compatibility uses native AAC-MP4`, async () => {
+  const h = harness({ fetcher: async target => {
+    const bytes = Buffer.alloc(512); bytes.writeUInt32BE(28, 0); bytes.write('ftyp', 4); bytes.write(brand, 8); bytes.write('iso6mp41', 16);
+    const response = new Response(bytes); Object.defineProperty(response, 'url', { value: target }); return response;
+  } });
+  const result = await h.resource.getFileInfo({ trackId: '123' });
+  assert.equal(result.downloadInfo.codec, 'aac-mp4');
+  assert.equal(h.runtime.audioInfo('123').mime, 'audio/mp4');
+});
+test('truncated MP4 brand declaration is rejected', async () => {
+  const h = harness({ fetcher: async target => {
+    const bytes = Buffer.alloc(512); bytes.writeUInt32BE(4096, 0); bytes.write('ftypiso5', 4);
+    const response = new Response(bytes); Object.defineProperty(response, 'url', { value: target }); return response;
+  } });
+  assert.equal(await h.runtime.externalAudio('123'), null);
+});

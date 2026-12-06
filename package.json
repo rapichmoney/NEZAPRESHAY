@@ -1,6 +1,6 @@
 {
   "name": "nezapreshay",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "private": true,
   "description": "Подмена аудиозаписей в установленной Яндекс Музыке для Windows",
   "type": "commonjs",

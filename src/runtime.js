@@ -97,7 +97,13 @@
         const bytes = new Uint8Array(size); let offset = 0;
         for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
         const mp3 = (bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51) || (bytes[0] === 255 && (bytes[1] & 224) === 224 && (bytes[1] & 6) !== 0);
-        const mp4 = String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp' && ['M4A ', 'M4B ', 'isom', 'iso2', 'mp41', 'mp42'].includes(String.fromCharCode(...bytes.subarray(8, 12)));
+        const boxSize = bytes.length >= 16 ? ((bytes[0] * 16777216) + (bytes[1] << 16) + (bytes[2] << 8) + bytes[3]) : 0;
+        const brands = [];
+        if (boxSize >= 16 && boxSize <= Math.min(bytes.length, 4096) && boxSize % 4 === 0 && String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp') {
+          brands.push(String.fromCharCode(...bytes.subarray(8, 12)));
+          for (let at = 16; at < boxSize; at += 4) brands.push(String.fromCharCode(...bytes.subarray(at, at + 4)));
+        }
+        const mp4 = brands.some(brand => /^(?:M4[AB] |isom|iso[2-9]|mp4[12])$/.test(brand));
         if (size < 128 || (!mp3 && !mp4)) throw Error('format');
         const mime = mp4 ? 'audio/mp4' : 'audio/mpeg', codec = mp4 ? 'aac-mp4' : 'mp3';
         const digest = environment.crypto?.subtle ? new Uint8Array(await environment.crypto.subtle.digest('SHA-256', bytes)) : null;
