@@ -56,7 +56,7 @@
       const bottom = parseFloat(getComputedStyle(dialog).bottom) || 16;
       // Only the outer app container changes. Never inspect or modify the account iframe.
       const style = document.createElement('style');
-      style.textContent = '.UserWidget-Dialog[data-ymsp-layout]{display:flex;flex-direction:column;width:var(--ymsp-width);height:min(var(--ymsp-height),calc(100dvh - var(--ymsp-bottom) - 16px));max-height:calc(100dvh - var(--ymsp-bottom) - 16px)}.UserWidget-Dialog[data-ymsp-layout]>.UserWidget-Content{position:relative;z-index:0;min-height:0;flex:1;overflow:hidden}.UserWidget-Dialog[data-ymsp-layout]>.UserID-CloseButton{z-index:2;pointer-events:auto}.UserWidget-Dialog[data-ymsp-layout] .UserWidget-Iframe{display:block;width:100%;height:100%}.UserWidget-Dialog[data-ymsp-layout]>[data-ymsp-menu]{flex:none}';
+      style.textContent = '.UserWidget-Dialog.UserWidget-Dialog_visible[data-ymsp-layout]{display:flex;flex-direction:column;width:var(--ymsp-width);height:min(var(--ymsp-height),calc(100dvh - var(--ymsp-bottom) - 16px));max-height:calc(100dvh - var(--ymsp-bottom) - 16px)}.UserWidget-Dialog[data-ymsp-layout]>.UserWidget-Content{position:relative;z-index:0;min-height:0;flex:1;overflow:hidden}.UserWidget-Dialog[data-ymsp-layout]>.UserID-CloseButton{z-index:2;pointer-events:auto}.UserWidget-Dialog[data-ymsp-layout] .UserWidget-Iframe{display:block;width:100%;height:100%}.UserWidget-Dialog[data-ymsp-layout]>[data-ymsp-menu]{flex:none}';
       const host = document.createElement('section');
       host.dataset.ymspMenu = '';
       const root = host.attachShadow({ mode: 'open' });
