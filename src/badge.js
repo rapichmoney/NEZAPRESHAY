@@ -56,7 +56,7 @@
       const bottom = parseFloat(getComputedStyle(dialog).bottom) || 16;
       // Only the outer app container changes. Never inspect or modify the account iframe.
       const style = document.createElement('style');
-      style.textContent = '.UserWidget-Dialog[data-ymsp-layout]{display:flex;flex-direction:column;width:var(--ymsp-width);height:min(var(--ymsp-height),calc(100dvh - var(--ymsp-bottom) - 16px));max-height:calc(100dvh - var(--ymsp-bottom) - 16px)}.UserWidget-Dialog[data-ymsp-layout]>.UserWidget-Content{min-height:0;flex:1;overflow:hidden}.UserWidget-Dialog[data-ymsp-layout] .UserWidget-Iframe{display:block;width:100%;height:100%}.UserWidget-Dialog[data-ymsp-layout]>[data-ymsp-menu]{flex:none}';
+      style.textContent = '.UserWidget-Dialog[data-ymsp-layout]{display:flex;flex-direction:column;width:var(--ymsp-width);height:min(var(--ymsp-height),calc(100dvh - var(--ymsp-bottom) - 16px));max-height:calc(100dvh - var(--ymsp-bottom) - 16px)}.UserWidget-Dialog[data-ymsp-layout]>.UserWidget-Content{position:relative;z-index:0;min-height:0;flex:1;overflow:hidden}.UserWidget-Dialog[data-ymsp-layout]>.UserID-CloseButton{z-index:2;pointer-events:auto}.UserWidget-Dialog[data-ymsp-layout] .UserWidget-Iframe{display:block;width:100%;height:100%}.UserWidget-Dialog[data-ymsp-layout]>[data-ymsp-menu]{flex:none}';
       const host = document.createElement('section');
       host.dataset.ymspMenu = '';
       const root = host.attachShadow({ mode: 'open' });
@@ -117,6 +117,18 @@
     if (scheduled || !records.some(record => record.target.matches?.(menuSelector) || (record.type === 'childList' && (record.target.closest?.(menuSelector) || [...record.addedNodes].some(node => node.nodeType === 1 && (node.matches?.(menuSelector) || node.querySelector?.(menuSelector))))))) return;
     scheduled = true; requestAnimationFrame(mount);
   }
+  document.addEventListener('click', event => {
+    const close = event.target.closest?.('.UserWidget-Dialog > .UserID-CloseButton');
+    if (!close) return;
+    const dialog = close.closest(menuSelector);
+    // Let the widget process its native close first. If it stays open, use
+    // the app's profile toggle so React state and focus remain consistent.
+    setTimeout(() => {
+      if (!dialog.isConnected || dialog.getBoundingClientRect().width < 1) return;
+      const toggle = document.querySelector('button[aria-label="\u0412\u0430\u0448 \u043f\u0440\u043e\u0444\u0438\u043b\u044c"]');
+      if (toggle?.getAttribute('aria-expanded') === 'true') toggle.click();
+    }, 100);
+  }, true);
   function start() { mount(); refreshTrackMark(); refreshListMarks(); setInterval(() => { refreshTrackMark(); refreshListMarks(); }, 1000); new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })
