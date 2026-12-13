@@ -2,7 +2,7 @@
   'use strict';
   const cache = new Map();
   const idOf = value => /^(\d{1,20})(?::\d{1,20})?$/.exec(String(value ?? ''))?.[1] || '';
-  async function scan({ resource, catalogIds, likedItems, signal, progress }) {
+  async function scan({ resource, catalogIds, likedItems, signal, progress, includeAvailable = false }) {
     const liked = new Set(likedItems.map(item => idOf(item.id)).filter(Boolean));
     const requested = new Map(catalogIds.map(id => [idOf(id), { id: idOf(id) }]));
     for (const item of likedItems) {
@@ -48,7 +48,7 @@
       const id = idOf(track.id), realId = idOf(track.realId);
       if (id !== item.id) aliases.push([id, item.id]);
       if (realId && realId !== item.id) aliases.push([realId, item.id]);
-      if (track.available !== false) continue;
+      if (!includeAvailable && track.available !== false) continue;
       const existing = result.get(id);
       result.set(id, { track, liked: !!existing?.liked || liked.has(item.id) || liked.has(id) || liked.has(realId) });
     }

@@ -65,3 +65,14 @@ test('removed search matches title, artist and version in any order', () => {
   assert.equal(search(rows,'ЛСП номера').length,0);
   assert.equal(search(rows,'').length,2);
 });
+
+test('catalog includes available songs and shares cached metadata with removed search', async () => {
+  const lib = factory();
+  let requests = 0;
+  const args = { catalogIds:['1','2'], likedItems:[{id:'1'},{id:'3'}],
+    resource:{async getTracksMeta(){requests++;return [track('1',true),track('2')];}} };
+  const full = await lib.scan({...args,includeAvailable:true});
+  assert.deepEqual(Array.from(full.tracks,r=>[r.track.id,r.liked]),[['1',true],['2',false]]);
+  assert.deepEqual(Array.from((await lib.scan(args)).tracks,r=>r.track.id),['2']);
+  assert.equal(requests,1);
+});

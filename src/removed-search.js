@@ -28,6 +28,7 @@
       const playback = connect(controller);
       const queue = tracks.filter(t => patch.hasTrack(t.id));
       const entitiesData = queue.map(t => {
+        if (t.available) return {type:'music', meta:JSON.parse(JSON.stringify(t))};
         const meta = {...JSON.parse(JSON.stringify(t)), available:true};
         delete meta.error;
         return {type:'music', meta, __ymspExternal:true};
@@ -44,9 +45,9 @@
     const matches = library.search(v.data.tracks,query);
     const tracks = matches.map(item => item.track);
     const fragment = document.createDocumentFragment();
-    const status = matches.length ? 'Найдено треков · ' + matches.length : 'В списке удалённых совпадений нет';
+    const status = matches.length ? 'Найдено треков · ' + matches.length : 'Совпадений нет';
     fragment.append(make('p',status + (v.data.failed ? ' · Не проверено ' + v.data.failed : ''),'color:#aaa;margin:12px 0;font-size:14px'));
-    for (const {track,liked} of matches) {
+    function makeRow({track,liked}) {
       const row = make('button',null,'display:flex;width:100%;height:56px;align-items:center;gap:12px;background:transparent;border:0;border-radius:6px;color:inherit;text-align:left;font:inherit;padding:8px;cursor:pointer');
       row.type = 'button';
       const cover = make('span','▷','display:grid;place-items:center;flex:none;width:40px;height:40px;background:#282828;border-radius:4px;overflow:hidden');
@@ -65,17 +66,44 @@
       const seconds = Math.floor(track.durationMs/1000);
       row.append(make('span','НЕЗАПРЕЩАЙ','font-size:11px;color:#aaa'),make('span',seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'','color:#aaa;font-size:14px'));
       row.onclick = () => play(row,track,tracks);
-      fragment.append(row);
+      return row;
     }
     v.panel.replaceChildren(fragment);
     v.panel.scrollTop = 0;
+    // Keep only visible rows and a buffer mounted, even for the full catalog.
+    const list = make('div',null,'height:' + matches.length * 56 + 'px;position:relative');
+    v.panel.append(list);
+    let first = -1, last = -1;
+    const render = () => {
+      const start = Math.max(0, Math.floor(v.panel.scrollTop / 56) - 10);
+      const end = Math.min(matches.length, start + Math.ceil(v.panel.clientHeight / 56) + 22);
+      if (first === start && last === end) return;
+      first = start; last = end;
+      for (const row of [...list.children]) {
+        const i = Number(row.dataset.index);
+        if (i < start || i >= end) row.remove();
+      }
+      for (let i=start;i<end;i++) {
+        if (list.children[i-start]?.dataset.index === String(i)) continue;
+        const row = makeRow(matches[i]);
+        row.dataset.index = String(i);
+        row.style.position = 'absolute';
+        row.style.top = i * 56 + 'px';
+        list.insertBefore(row,list.children[i-start] || null);
+      }
+    };
+    v.render = render;
+    v.panel.onscroll = render;
+    render();
   }
   async function open(page,input,tab) {
-    if (view) return close();
+    const mode = tab.dataset.nzTab;
+    if (view?.mode === mode) return close();
+    if (view) close();
     const panel = make('section',null,'position:absolute;inset:var(--nz-top) 0 0;overflow:auto;padding:0 24px 12px;z-index:2');
     panel.dataset.nzResults = '';
-    panel.setAttribute('aria-label','Удалённые треки');
-    const v = view = {page,input,panel,tab,abort:new AbortController()};
+    panel.setAttribute('aria-label',tab.textContent);
+    const v = view = {page,input,panel,tab,mode,abort:new AbortController()};
     page.setAttribute('data-nz-open','');
     tab.setAttribute(tab.hasAttribute('data-nz-standalone')?'aria-pressed':'aria-selected','true');
     page.append(panel);
@@ -84,7 +112,7 @@
       const {root} = inspect(input);
       const resource = root.playlist.$treenode.root.environment.tracksResource;
       const likedItems = Array.from(root.library?.tracks?.items || []).filter(([,value])=>value==='1').map(([id])=>({id}));
-      const result = await library.scan({resource,catalogIds:patch.catalogIds(),likedItems,signal:v.abort.signal,
+      const result = await library.scan({resource,catalogIds:patch.catalogIds(),likedItems,includeAvailable:mode === 'catalog',signal:v.abort.signal,
         progress:({checked,total})=>{panel.textContent='Проверено '+checked+' из '+total;}});
       if (v !== view) return;
       v.data = library.playable(result, patch);
@@ -104,39 +132,52 @@
     const list = header.querySelector('[role=tablist]');
     const ref = list?.children[1];
     const template = ref?.querySelector('button');
-    if (template) header.querySelector('[data-nz-standalone]')?.remove();
-    let tab = template ? list.querySelector('[data-nz-tab]') : header.querySelector('[data-nz-standalone]');
-    if (!tab) {
-      tab = template ? template.cloneNode(false) : make('button');
-      for (const attr of ['id','aria-controls','data-test-id','tabindex']) tab.removeAttribute(attr);
-      tab.className = tab.className.split(' ').filter(c=>!/_active_|_selected_/.test(c)).join(' ');
-      tab.type = 'button';
-      tab.textContent = 'Удалённые';
-      tab.dataset.nzTab = '';
-      tab.onclick = event => {
-        event.stopPropagation();
-        open(page,page.querySelector('[data-test-id="SEARCH_PAGE_SEARCH_INPUT"]'),tab);
-      };
-      if (template) {
-        const item = ref.cloneNode(false);
-        item.append(tab);
-        ref.after(item);
-      } else {
-        tab.dataset.nzStandalone = '';
-        header.append(tab);
-      }
+    let group = header.querySelector('[data-nz-group]');
+    if (template) group?.remove();
+    else if (!group) {
+      group = make('div',null,'display:flex;gap:8px;margin-inline:24px');
+      group.dataset.nzGroup = '';
+      header.append(group);
     }
-    const attr = template ? 'aria-selected' : 'aria-pressed';
-    if (tab.getAttribute(attr) !== String(!!view)) tab.setAttribute(attr,String(!!view));
+    const host = template ? list : group;
+    let previous = ref;
+    for (const [mode,label] of [['catalog','НЕЗАПРЕЩАЙ'],['removed','Удалённые']]) {
+      let tab = host.querySelector('[data-nz-tab="' + mode + '"]');
+      if (!tab) {
+        tab = template ? template.cloneNode(false) : make('button');
+        for (const attr of ['id','aria-controls','data-test-id','tabindex']) tab.removeAttribute(attr);
+        tab.className = tab.className.split(' ').filter(c=>!/_active_|_selected_/.test(c)).join(' ');
+        tab.type = 'button';
+        tab.textContent = label;
+        tab.dataset.nzTab = mode;
+        tab.onclick = event => {
+          event.stopPropagation();
+          open(page,page.querySelector('[data-test-id="SEARCH_PAGE_SEARCH_INPUT"]'),tab);
+        };
+        if (template) {
+          const item = ref.cloneNode(false);
+          item.append(tab);
+          previous.after(item);
+        } else {
+          tab.dataset.nzStandalone = '';
+          group.append(tab);
+        }
+      }
+      previous = tab.parentElement;
+      const attr = template ? 'aria-selected' : 'aria-pressed';
+      const active = view?.mode === mode;
+      if (tab.getAttribute(attr) !== String(active)) tab.setAttribute(attr,String(active));
+      if (active) view.tab = tab;
+    }
     if (view) {
       view.input = input;
-      view.tab = tab;
       position(view);
       draw(view);
+      view.render?.();
     }
   }
   const style = make('style',`
-    [data-nz-standalone]{align-self:flex-start;margin-inline:24px;padding:0 18px;height:36px;flex-shrink:0;border:0;border-radius:18px;background:#333;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+    [data-nz-standalone]{align-self:flex-start;padding:0 18px;height:36px;flex-shrink:0;border:0;border-radius:18px;background:#333;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
     [data-nz-standalone]:hover{background:#444}
     [data-nz-open] [data-nz-tab]{outline:2px solid #ffdb4d;outline-offset:-2px}
     [data-nz-open]{position:relative!important}
