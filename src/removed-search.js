@@ -16,8 +16,7 @@
     view.abort.abort();
     view.panel.remove();
     view.page.removeAttribute('data-nz-open');
-    view.tab.setAttribute('aria-selected','false');
-    view.tab.style.outline = '';
+    view.tab.setAttribute(view.tab.hasAttribute('data-nz-standalone')?'aria-pressed':'aria-selected','false');
     view = null;
   }
   async function play(button, track, tracks) {
@@ -79,8 +78,7 @@
     panel.setAttribute('aria-label','Удалённые треки');
     const v = view = {page,input,panel,tab,abort:new AbortController()};
     page.setAttribute('data-nz-open','');
-    tab.style.outline = '2px solid #ffdb4d'; tab.style.outlineOffset='-2px';
-    tab.setAttribute('aria-selected','true');
+    tab.setAttribute(tab.hasAttribute('data-nz-standalone')?'aria-pressed':'aria-selected','true');
     page.append(panel);
     position(v);
     try {
@@ -102,21 +100,47 @@
   function refresh() {
     const page = document.querySelector('[data-test-id="SEARCH_PAGE"]');
     const input = page?.querySelector('[data-test-id="SEARCH_PAGE_SEARCH_INPUT"]');
-    const list = page?.querySelector('[data-test-id="SEARCH_PAGE_HEADER_CONTAINER"] [role=tablist]');
-    if (view && (view.input!==input || !view.tab.isConnected || !view.panel.isConnected)) close();
-    if (!input || !list) return;
-    if (view) {position(view);draw(view);}
-    if (list.querySelector('[data-nz-tab]')) return;
-    const ref = list.children[1];
-    if (!ref?.querySelector('button')) return;
-    const item = ref.cloneNode(false), tab = ref.querySelector('button').cloneNode(false);
-    for (const attr of ['id','aria-controls','data-test-id','tabindex']) tab.removeAttribute(attr);
-    tab.className = tab.className.split(' ').filter(c=>!/_active_|_selected_/.test(c)).join(' ');
-    tab.textContent = 'Удалённые'; tab.dataset.nzTab = '';tab.setAttribute('aria-selected','false');
-    tab.onclick = event => {event.stopPropagation();open(page,input,tab);};
-    item.append(tab);ref.after(item);
+    const header = page?.querySelector('[data-test-id="SEARCH_PAGE_HEADER_CONTAINER"]');
+    if (view && (view.page !== page || !input || !header || !view.panel.isConnected)) close();
+    if (!input || !header) return;
+    const list = header.querySelector('[role=tablist]');
+    const ref = list?.children[1];
+    const template = ref?.querySelector('button');
+    if (template) header.querySelector('[data-nz-standalone]')?.remove();
+    let tab = template ? list.querySelector('[data-nz-tab]') : header.querySelector('[data-nz-standalone]');
+    if (!tab) {
+      tab = template ? template.cloneNode(false) : make('button');
+      for (const attr of ['id','aria-controls','data-test-id','tabindex']) tab.removeAttribute(attr);
+      tab.className = tab.className.split(' ').filter(c=>!/_active_|_selected_/.test(c)).join(' ');
+      tab.type = 'button';
+      tab.textContent = 'Удалённые';
+      tab.dataset.nzTab = '';
+      tab.onclick = event => {
+        event.stopPropagation();
+        open(page,page.querySelector('[data-test-id="SEARCH_PAGE_SEARCH_INPUT"]'),tab);
+      };
+      if (template) {
+        const item = ref.cloneNode(false);
+        item.append(tab);
+        ref.after(item);
+      } else {
+        tab.dataset.nzStandalone = '';
+        header.append(tab);
+      }
+    }
+    const attr = template ? 'aria-selected' : 'aria-pressed';
+    if (tab.getAttribute(attr) !== String(!!view)) tab.setAttribute(attr,String(!!view));
+    if (view) {
+      view.input = input;
+      view.tab = tab;
+      position(view);
+      draw(view);
+    }
   }
   const style = make('style',`
+    [data-nz-standalone]{align-self:flex-start;margin-inline:24px;padding:0 18px;height:36px;flex-shrink:0;border:0;border-radius:18px;background:#333;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+    [data-nz-standalone]:hover{background:#444}
+    [data-nz-open] [data-nz-tab]{outline:2px solid #ffdb4d;outline-offset:-2px}
     [data-nz-open]{position:relative!important}
     [data-nz-open] > [class*="SearchPage_content"]{visibility:hidden!important}
     [data-nz-open] [role=tab][data-test-id=TAB]{border-color:transparent!important;outline:none!important;box-shadow:none!important}
