@@ -47,15 +47,14 @@
     const status = matches.length ? 'Найдено треков · ' + matches.length : 'В списке удалённых совпадений нет';
     fragment.append(make('p',status + (v.data.failed ? ' · Не проверено ' + v.data.failed : ''),'color:#aaa;margin:12px 0;font-size:14px'));
     for (const {track,liked} of matches) {
-      const playable = patch.hasTrack(track.id);
-      const row = make('button',null,'display:flex;width:100%;height:56px;align-items:center;gap:12px;background:transparent;border:0;border-radius:6px;color:inherit;text-align:left;font:inherit;padding:8px;cursor:'+(playable?'pointer':'default'));
-      row.type = 'button'; row.disabled = !playable;
-      const cover = make('span',playable?'▷':'—','display:grid;place-items:center;flex:none;width:40px;height:40px;background:#282828;border-radius:4px;overflow:hidden');
+      const row = make('button',null,'display:flex;width:100%;height:56px;align-items:center;gap:12px;background:transparent;border:0;border-radius:6px;color:inherit;text-align:left;font:inherit;padding:8px;cursor:pointer');
+      row.type = 'button';
+      const cover = make('span','▷','display:grid;place-items:center;flex:none;width:40px;height:40px;background:#282828;border-radius:4px;overflow:hidden');
       const uri = track.coverUri || track.albums?.[0]?.coverUri;
       if (uri && /^(https:\/\/)?[a-z0-9.-]+\.yandex\.net\//i.test(uri)) {
         const img = make('img'); img.alt=''; img.width=img.height=40; img.loading='lazy';
         img.src = ('https://' + uri.replace(/^https:\/\//,'')).replace('%%','100x100');
-        img.onerror = () => cover.textContent = playable?'▷':'—';
+        img.onerror = () => cover.textContent = '▷';
         cover.replaceChildren(img);
       }
       const text = make('span',null,'flex:1;min-width:0;font-size:14px');
@@ -64,8 +63,8 @@
       row.append(cover,text);
       if (liked) row.append(make('span','В «Мне нравится»','color:#aaa;font-size:12px'));
       const seconds = Math.floor(track.durationMs/1000);
-      row.append(make('span',playable?'НЕЗАПРЕЩАЙ':'Нет записи','font-size:11px;color:#aaa'),make('span',seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'','color:#aaa;font-size:14px'));
-      if (playable) row.onclick = () => play(row,track,tracks);
+      row.append(make('span','НЕЗАПРЕЩАЙ','font-size:11px;color:#aaa'),make('span',seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'','color:#aaa;font-size:14px'));
+      row.onclick = () => play(row,track,tracks);
       fragment.append(row);
     }
     v.panel.replaceChildren(fragment);
@@ -88,8 +87,7 @@
       const result = await library.scan({resource,catalogIds:patch.catalogIds(),likedItems,signal:v.abort.signal,
         progress:({checked,total})=>{panel.textContent='Проверено '+checked+' из '+total;}});
       if (v !== view) return;
-      for (const [alias,id] of result.aliases) patch.registerAlias(alias,id);
-      v.data = result;
+      v.data = library.playable(result, patch);
       draw(v);
     } catch { panel.textContent = 'Не удалось проверить треки. Откройте вкладку ещё раз.'; }
   }

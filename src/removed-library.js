@@ -6,7 +6,7 @@
     const liked = new Set(likedItems.map(item => idOf(item.id)).filter(Boolean));
     const requested = new Map(catalogIds.map(id => [idOf(id), { id: idOf(id) }]));
     for (const item of likedItems) {
-      const id = idOf(item.id); if (id) requested.set(id, { id, albumId: item.albumId });
+      const id = idOf(item.id); if (requested.has(id)) requested.set(id, { id, albumId: item.albumId });
     }
     requested.delete('');
     const items = [...requested.values()], failures = new Set(), aliases = [];
@@ -41,21 +41,22 @@
     }
     cancelled();
     const result = new Map();
-    const catalog = new Set(catalogIds.map(idOf));
     for (const item of items) {
       if (failures.has(item.id)) continue;
       const track = cache.get(item.id)?.track;
       if (!track) continue;
       const id = idOf(track.id), realId = idOf(track.realId);
-      if (catalog.has(item.id)) {
-        if (id !== item.id) aliases.push([id, item.id]);
-        if (realId && realId !== item.id) aliases.push([realId, item.id]);
-      }
+      if (id !== item.id) aliases.push([id, item.id]);
+      if (realId && realId !== item.id) aliases.push([realId, item.id]);
       if (track.available !== false) continue;
       const existing = result.get(id);
       result.set(id, { track, liked: !!existing?.liked || liked.has(item.id) || liked.has(id) || liked.has(realId) });
     }
     return { tracks: [...result.values()], aliases, checked, total: items.length, failed: failures.size };
+  }
+  function playable(result, patch) {
+    for (const [alias,id] of result.aliases) patch.registerAlias(alias,id);
+    return {...result, tracks:result.tracks.filter(({track}) => patch.hasTrack(track.id))};
   }
   function search(rows, query) {
     const normalize = value => String(value).toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -65,5 +66,5 @@
       return words.every(word => text.includes(word));
     });
   }
-  return Object.freeze({ scan, search });
+  return Object.freeze({ scan, search, playable });
 })

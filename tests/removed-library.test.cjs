@@ -7,15 +7,15 @@ const path = require('node:path');
 const factory = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/removed-library.js'), 'utf8'), { Date });
 const track = (id, available = false) => ({ id, title: 'Track ' + id, available, artists: [] });
 
-test('global removed library includes unliked catalog tracks and liked records with no external source', async () => {
+test('global removed library keeps unliked catalog tracks and skips likes without a recording', async () => {
   const likedItems = [{ id: '2', albumId: 20 }, { id: '4', albumId: 40 }];
   const original = JSON.stringify(likedItems), calls = [];
   const result = await factory().scan({ catalogIds: ['1', '2', '3'], likedItems,
     resource: { async getTracksMeta(params) { calls.push(params); return [track('4'), track('3', true), track('2'), track('1')]; } } });
-  assert.deepEqual(Array.from(result.tracks, item => [item.track.id, item.liked]), [['1', false], ['2', true], ['4', true]]);
-  assert.equal(result.failed, 0); assert.equal(result.total, 4);
+  assert.deepEqual(Array.from(result.tracks, item => [item.track.id, item.liked]), [['1', false], ['2', true]]);
+  assert.equal(result.failed, 0); assert.equal(result.total, 3);
   assert.equal(JSON.stringify(likedItems), original);
-  assert.ok(calls[0].trackIds.includes('4:40'));
+  assert.ok(!calls[0].trackIds.includes('4:40'));
 });
 
 test('scan paginates all IDs and reports real progress rather than only visible rows', async () => {
@@ -47,6 +47,13 @@ test('realId links an alternate native ID to its known recording and deduplicate
     resource: { async getTracksMeta() { return [{ ...track('2'), realId: '1' }]; } } });
   assert.equal(result.tracks.length, 1); assert.equal(result.tracks[0].liked, true);
   assert.deepEqual(Array.from(result.aliases, pair => Array.from(pair)), [['2', '1']]);
+});
+
+test('only registered aliases reach removed lists and counts', () => {
+  const lib = factory(), ids = new Set(['1']);
+  const patch = {registerAlias: (id,source) => ids.has(source) && ids.add(id), hasTrack:id=>ids.has(id)};
+  const result = lib.playable({aliases:[['2','1']],tracks:[{track:track('2')},{track:track('3'),liked:true}]},patch);
+  assert.deepEqual(result.tracks.map(item=>item.track.id),['2']);
 });
 
 test('removed search matches title, artist and version in any order', () => {

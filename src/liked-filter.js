@@ -67,7 +67,7 @@
         result = await library.scan({ resource, catalogIds: patch.catalogIds(), likedItems: current.playlist.initialItems,
           signal: pending.signal, progress: value => { if (token === request) { progress = value; refresh(); } } });
         if (token !== request || current.playlist.uuid !== uuid || model()?.playlist !== current.playlist) return;
-        for (const [alias, canonical] of result.aliases) patch.registerAlias(alias, canonical);
+        result = library.playable(result, patch);
         items = globalItems(result);
       } catch {
         if (token === request) { loading = null; error = 'Не удалось проверить список. Нажми «Удалённые» ещё раз.'; refresh(); }
@@ -102,9 +102,8 @@
       const container = row.querySelector('[class*="Meta_titleContainer"]');
       if (!container) continue;
       const id = rowId(row), liked = global && active.liked.has(id);
-      const missing = global && !globalThis.__ymSongPatch.hasTrack(id);
       let mark = container.querySelector('[data-ymsp-library-mark]');
-      const label = [liked ? 'Мне нравится' : '', missing ? 'Нет внешней записи' : ''].filter(Boolean).join(' · ');
+      const label = liked ? 'Мне нравится' : '';
       if (!label) mark?.remove();
       else {
         if (!mark) { mark = document.createElement('span'); mark.dataset.ymspLibraryMark = ''; container.append(mark); }
@@ -143,7 +142,7 @@
       const key = JSON.stringify([result.tracks.length, result.tracks.filter(item => item.liked).length, result.failed, active.query]);
       if (host.dataset.resultKey === key) return;
       host.dataset.resultKey = key;
-      host.textContent = 'Недоступно: ' + result.tracks.length + ' · В «Мне нравится»: ' + result.tracks.filter(item => item.liked).length;
+      host.textContent = 'С записью: ' + result.tracks.length + ' · В «Мне нравится»: ' + result.tracks.filter(item => item.liked).length;
       if (active.query.trim()) host.append(' · Найдено: ' + globalItems(result, active.query).length);
       if (result.failed) {
         host.append(' · Не проверено: ' + result.failed + ' ');
@@ -171,7 +170,7 @@
         if (!button) {
           const item = document.createElement('li'); item.dataset.ymspLikedFilterItem = ''; item.className = sample.parentElement.className;
           button = document.createElement('button'); button.type = 'button'; button.dataset.ymspLikedFilter = mode;
-          button.title = mode === 'removed' ? 'Общий список недоступных записей из каталога и «Мне нравится»' : 'Понравившиеся треки из каталога НЕЗАПРЕЩАЙ';
+          button.title = mode === 'removed' ? 'Удалённые треки с внешней записью' : 'Понравившиеся треки из каталога НЕЗАПРЕЩАЙ';
           button.addEventListener('click', () => toggle(mode));
           const after = mode === 'catalog' ? sample.parentElement : list.querySelector('[data-ymsp-liked-filter="catalog"]').parentElement;
           item.append(button); after.after(item);
