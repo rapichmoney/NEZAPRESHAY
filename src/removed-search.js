@@ -4,7 +4,7 @@
   const patch = globalThis.__ymSongPatch, library = globalThis.__ymspRemovedLibrary;
   if (!patch || !library || window.__nzSearch) return;
   window.__nzSearch = true;
-  let view, playing = false;
+  let view, pending, playing = false;
   const make = (tag, text, css) => {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
@@ -16,7 +16,8 @@
     view.abort.abort();
     view.panel.remove();
     view.page.removeAttribute('data-nz-open');
-    view.tab.setAttribute(view.tab.hasAttribute('data-nz-standalone')?'aria-pressed':'aria-selected','false');
+    view.tab.setAttribute('aria-pressed','false');
+    document.documentElement.removeAttribute('data-nz-active');
     view = null;
   }
   async function play(button, track, tracks) {
@@ -102,10 +103,11 @@
     if (view) close();
     const panel = make('section',null,'position:absolute;inset:var(--nz-top) 0 0;overflow:auto;padding:0 24px 12px;z-index:2');
     panel.dataset.nzResults = '';
-    panel.setAttribute('aria-label',tab.textContent);
+    panel.setAttribute('aria-label',tab.title);
     const v = view = {page,input,panel,tab,mode,abort:new AbortController()};
     page.setAttribute('data-nz-open','');
-    tab.setAttribute(tab.hasAttribute('data-nz-standalone')?'aria-pressed':'aria-selected','true');
+    tab.setAttribute('aria-pressed','true');
+    document.documentElement.dataset.nzActive = mode;
     page.append(panel);
     position(v);
     try {
@@ -123,71 +125,82 @@
     const header = v.page.querySelector('[data-test-id="SEARCH_PAGE_HEADER_CONTAINER"]');
     if (header) v.panel.style.setProperty('--nz-top',header.getBoundingClientRect().bottom-v.page.getBoundingClientRect().top+'px');
   }
+  const searchSelector = '[data-test-id="NAVBAR_NAVIGATION_ITEM_SEARCH"]';
+  const pageSelector = '[data-test-id="SEARCH_PAGE"]';
+  function mountMenu() {
+    const scroll = document.querySelector('[data-test-id="NAVBAR"] [class*="NavbarDesktop_scrollableContainer__"]');
+    if (!scroll) return null;
+    const existing = scroll.parentElement.querySelector('[data-nz-menu]');
+    if (existing) return existing;
+    const menu = make('div');
+    menu.dataset.nzMenu = '';
+    for (const [mode,label,path] of [
+      ['catalog','НЕЗАПРЕЩАЙ','M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4'],
+      ['removed','Удалённые','M3 4h18v5H3z M5 9v11h14V9 M10 13h4']
+    ]) {
+      const button = make('button');
+      button.type = 'button';
+      button.dataset.nzTab = mode;
+      button.title = label;
+      button.setAttribute('aria-label',label);
+      button.setAttribute('aria-pressed','false');
+      button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+      button.append(make('span',label));
+      button.onclick = () => {
+        if (!document.querySelector(pageSelector)) document.querySelector(searchSelector)?.click();
+        pending = {mode,expires:Date.now()+10000};
+        refresh();
+      };
+      menu.append(button);
+    }
+    scroll.after(menu);
+    return menu;
+  }
   function refresh() {
-    const page = document.querySelector('[data-test-id="SEARCH_PAGE"]');
+    const menu = mountMenu();
+    const page = document.querySelector(pageSelector);
     const input = page?.querySelector('[data-test-id="SEARCH_PAGE_SEARCH_INPUT"]');
     const header = page?.querySelector('[data-test-id="SEARCH_PAGE_HEADER_CONTAINER"]');
-    if (view && (view.page !== page || !input || !header || !view.panel.isConnected)) close();
-    if (!input || !header) return;
-    const list = header.querySelector('[role=tablist]');
-    const ref = list?.children[1];
-    const template = ref?.querySelector('button');
-    let group = header.querySelector('[data-nz-group]');
-    if (template) group?.remove();
-    else if (!group) {
-      group = make('div',null,'display:flex;gap:8px;margin-inline:24px');
-      group.dataset.nzGroup = '';
-      header.append(group);
-    }
-    const host = template ? list : group;
-    let previous = ref;
-    for (const [mode,label] of [['catalog','НЕЗАПРЕЩАЙ'],['removed','Удалённые']]) {
-      let tab = host.querySelector('[data-nz-tab="' + mode + '"]');
-      if (!tab) {
-        tab = template ? template.cloneNode(false) : make('button');
-        for (const attr of ['id','aria-controls','data-test-id','tabindex']) tab.removeAttribute(attr);
-        tab.className = tab.className.split(' ').filter(c=>!/_active_|_selected_/.test(c)).join(' ');
-        tab.type = 'button';
-        tab.textContent = label;
-        tab.dataset.nzTab = mode;
-        tab.onclick = event => {
-          event.stopPropagation();
-          open(page,page.querySelector('[data-test-id="SEARCH_PAGE_SEARCH_INPUT"]'),tab);
-        };
-        if (template) {
-          const item = ref.cloneNode(false);
-          item.append(tab);
-          previous.after(item);
-        } else {
-          tab.dataset.nzStandalone = '';
-          group.append(tab);
-        }
-      }
-      previous = tab.parentElement;
-      const attr = template ? 'aria-selected' : 'aria-pressed';
-      const active = view?.mode === mode;
-      if (tab.getAttribute(attr) !== String(active)) tab.setAttribute(attr,String(active));
-      if (active) view.tab = tab;
+    if (view && (view.page !== page || !input || !header || !view.panel.isConnected || !menu)) close();
+    if (pending && Date.now()>pending.expires) pending = null;
+    if (!menu || !input || !header) return;
+    if (pending) {
+      const tab = menu.querySelector('[data-nz-tab="'+pending.mode+'"]');
+      pending = null;
+      open(page,input,tab);
     }
     if (view) {
       view.input = input;
+      view.tab = menu.querySelector('[data-nz-tab="'+view.mode+'"]');
+      if (view.tab.getAttribute('aria-pressed') !== 'true') view.tab.setAttribute('aria-pressed','true');
       position(view);
       draw(view);
       view.render?.();
     }
   }
   const style = make('style',`
-    [data-nz-standalone]{align-self:flex-start;padding:0 18px;height:36px;flex-shrink:0;border:0;border-radius:18px;background:#333;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-    [data-nz-standalone]:hover{background:#444}
-    [data-nz-open] [data-nz-tab]{outline:2px solid #ffdb4d;outline-offset:-2px}
+    [data-nz-menu]{width:100%;flex:none;padding:4px 0 8px;overflow:hidden}
+    [data-nz-menu] button{display:flex;align-items:center;width:100%;gap:12px;padding:0 12px;height:48px;background:none;border:0;color:#929292;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+    [data-nz-menu] svg{width:24px;height:24px;flex:none}
+    [class*="Navbar_root_collapsed__"] [data-nz-menu] button{justify-content:center}
+    [class*="Navbar_root_collapsed__"] [data-nz-menu] span{display:none}
+    [data-nz-menu] button:hover{color:#fff}
+    [data-nz-menu] button[aria-pressed=true]{color:#fff}
+    [data-nz-menu] button[aria-pressed=true] svg{color:#ffdb4d}
+    [data-nz-active] [data-test-id="NAVBAR_NAVIGATION_ITEM_SEARCH"]:not(:hover){opacity:.55}
     [data-nz-open]{position:relative!important}
+    [data-nz-open] [data-test-id="SEARCH_PAGE_HEADER_CONTAINER"] [data-test-id="CAROUSEL_WITH_ARROWS"]{display:none!important}
     [data-nz-open] > [class*="SearchPage_content"]{visibility:hidden!important}
-    [data-nz-open] [role=tab][data-test-id=TAB]{border-color:transparent!important;outline:none!important;box-shadow:none!important}
-    [data-nz-open] [role=tab][data-test-id=TAB]::before,[data-nz-open] [role=tab][data-test-id=TAB]::after{display:none!important}
     [data-nz-results] button:enabled:hover{background:#ffffff12!important}
   `);
   document.head.append(style);
-  document.addEventListener('click',e=>{if(view && e.target.closest('[role=tablist] [data-test-id=TAB]'))close();},true);
+  document.addEventListener('click',e=>{
+    if (e.target.closest('[data-nz-menu]')) return;
+    if (e.target.closest('[data-test-id="NAVBAR"] a,[data-test-id="NAVBAR"] [role="link"],[data-test-id^="NAVBAR_NAVIGATION_ITEM_"]')) {
+      pending = null;
+      close();
+    }
+  },true);
   setInterval(refresh,350);
   refresh();
 })
