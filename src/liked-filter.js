@@ -49,7 +49,7 @@
   }
   function globalItems(result, query = '') {
     const text = query.trim().toLocaleLowerCase('ru-RU');
-    return result.tracks.filter(({ track }) => !text || (track.title + ' ' + (track.artists || []).map(artist => artist.name).join(' ')).toLocaleLowerCase('ru-RU').includes(text))
+    return library.search(result.tracks, text)
       .map(({ track }, index) => ({ id: String(track.id), albumId: track.albums?.[0]?.id || null, key: 'ymsp-global-' + track.id + '-' + index, data: null, loadingState: 'IDLE' }));
   }
   async function toggle(mode, retry = false) {

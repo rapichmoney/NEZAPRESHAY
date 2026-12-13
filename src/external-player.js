@@ -1,4 +1,4 @@
-(function installExternalPlayer() {
+(function installExternalPlayer(installSearch) {
   'use strict';
   if (!/^music-application:\/\/desktop(?:\/|$)/.test(location.href) || window.__ymspExternalPlayerInstalled) return;
   window.__ymspExternalPlayerInstalled = true;
@@ -165,6 +165,7 @@
       }
     }, true);
     setInterval(refresh, 750); refresh();
+    installSearch?.({inspect,connect});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })

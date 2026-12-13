@@ -57,5 +57,13 @@
     }
     return { tracks: [...result.values()], aliases, checked, total: items.length, failed: failures.size };
   }
-  return Object.freeze({ scan });
+  function search(rows, query) {
+    const normalize = value => String(value).toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    const words = normalize(query).split(' ');
+    return rows.filter(({track}) => {
+      const text = normalize([track.title,track.version,...(track.artists||[]).map(a=>a.name)].join(' '));
+      return words.every(word => text.includes(word));
+    });
+  }
+  return Object.freeze({ scan, search });
 })

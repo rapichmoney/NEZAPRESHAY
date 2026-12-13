@@ -48,3 +48,13 @@ test('realId links an alternate native ID to its known recording and deduplicate
   assert.equal(result.tracks.length, 1); assert.equal(result.tracks[0].liked, true);
   assert.deepEqual(Array.from(result.aliases, pair => Array.from(pair)), [['2', '1']]);
 });
+
+test('removed search matches title, artist and version in any order', () => {
+  const rows = [{ track: {title:'Монетка',artists:[{name:'ЛСП'}]} },
+    {track:{title:'Ёж',version:'Live',artists:[{name:'Тест'}]}}];
+  const {search} = factory();
+  for (const q of ['лсп монетка','Монетка — ЛСП', '  ЛСП   мон ']) assert.equal(search(rows,q)[0], rows[0]);
+  assert.equal(search(rows,'live еж')[0],rows[1]);
+  assert.equal(search(rows,'ЛСП номера').length,0);
+  assert.equal(search(rows,'').length,2);
+});
