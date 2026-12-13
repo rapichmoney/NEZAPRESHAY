@@ -50,8 +50,9 @@ function parse(kind, value) {
   if (out.size > 30000 || (kind !== 'project' && !out.size)) throw Error('Неверное число записей');
   return out;
 }
-async function bounded(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(15000), credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
+async function bounded(url, timeout = 15000) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(timeout), credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
+  if (response.status === 404 && url === SOURCES[2][1]) return null;
   if (!response.ok || response.url !== url) throw Error('Не загружен каталог: ' + url);
   const chunks = []; let size = 0;
   for await (const chunk of response.body) {
@@ -62,10 +63,12 @@ async function bounded(url) {
   return Buffer.concat(chunks);
 }
 async function refresh(destination) {
-  const responses = await Promise.all(SOURCES.map(async ([kind, url]) => {
-    const bytes = await bounded(url), map = parse(kind, JSON.parse(bytes));
+  const responses = (await Promise.all(SOURCES.map(async ([kind, url]) => {
+    const bytes = await bounded(url);
+    if (!bytes) return null;
+    const map = parse(kind, JSON.parse(bytes));
     return { kind, url, sha256: hash(bytes), map };
-  }));
+  }))).filter(Boolean);
   const map = new Map();
   for (const source of responses) for (const pair of source.map) map.set(...pair);
   const supplemental = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/supplemental.json'), 'utf8'));
@@ -93,4 +96,41 @@ function load(file) {
   }
   return data;
 }
-module.exports = { refresh, load, parse, audioUrl, validId, SOURCES };
+// The cache contains only the upstream index. Revalidate it with the same
+// URL allowlist on every launch and keep bundled independent sources.
+async function syncCatalog(base, file, download = bounded) {
+  const local = new Map(base.tracks);
+  const external = url => url.startsWith('https://raw.githubusercontent.com/fcensor-data/');
+  const bundled = [...local].filter(([,url]) => external(url));
+  const other = [...local].filter(([,url]) => !external(url));
+  function decode(bytes, previous) {
+    if (bytes.length > 2 * 1024 * 1024) throw Error('size');
+    const map = parse('v2', JSON.parse(bytes));
+    if (map.size < previous * 0.95 || [...map.values()].some(url => !external(url))) throw Error('incomplete');
+    return map;
+  }
+  let active = new Map(bundled), source = 'bundled';
+  try {
+    const stat = fs.statSync(file);
+    if (stat.size <= 2 * 1024 * 1024 && stat.mtimeMs >= Date.parse(base.fetchedAt)) {
+      active = decode(fs.readFileSync(file), active.size);
+      source = 'cache';
+    }
+  } catch {}
+  try {
+    const bytes = await download(SOURCES[1][1], 3500);
+    active = decode(bytes, active.size);
+    source = 'github';
+    const tmp = file + '.tmp-' + require('node:crypto').randomUUID();
+    try {
+      fs.mkdirSync(path.dirname(file), {recursive:true});
+      fs.writeFileSync(tmp, bytes, {flag:'wx'});
+      fs.renameSync(tmp, file);
+    } catch {
+      try { fs.unlinkSync(tmp); } catch {}
+      source = 'github-memory';
+    }
+  } catch {}
+  return { tracks: [...new Map([...other, ...active])], source };
+}
+module.exports = { syncCatalog, refresh, load, parse, audioUrl, validId, SOURCES };

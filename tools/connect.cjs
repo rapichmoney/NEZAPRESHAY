@@ -6,7 +6,7 @@ const net = require('node:net');
 const { readArchive, hash } = require('./asar.cjs');
 const { plan, VERSION, SUPPORTED } = require('./plan.cjs');
 const { locations, running } = require('./patch.cjs');
-const { load } = require('./catalog.cjs');
+const { load, syncCatalog } = require('./catalog.cjs');
 const ROOT = path.resolve(__dirname, '..');
 async function main() {
   const appArg = process.argv.slice(2).find(arg => !arg.startsWith('--'));
@@ -28,17 +28,20 @@ async function main() {
     console.log(JSON.stringify({state:'original', reason:'unsupported-version', version:pkg.version}));
     return;
   }
+  const base = load(path.join(ROOT, 'data/catalog.json'));
+  const cache = path.join(process.env.LOCALAPPDATA || ROOT, 'YandexMusicSongPatch', 'catalog-v2.json');
+  const syncing = syncCatalog(base, cache);
   if (running(loc.app)) {
     const script = "$found = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and [IO.Path]::GetDirectoryName($_.ExecutablePath) -eq $env:YMSP_APP_DIRECTORY -and $_.CommandLine -match '--inspect-brk=127\\.0\\.0\\.1:\\d+' -and $_.CommandLine -notmatch '--type=' }); if ($found.Count -gt 0) { 'found' }";
     const found = cp.execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true, env: { ...process.env, YMSP_APP_DIRECTORY: loc.app } }).trim();
     if (found === 'found') {
       const environment = { ...process.env }; delete environment.ELECTRON_RUN_AS_NODE;
       cp.spawn(loc.executable, deepLink ? [deepLink] : [], { cwd: loc.app, env: environment, windowsHide: true, detached: true, stdio: 'ignore' }).unref();
-      console.log(JSON.stringify({ state: 'already-running', action: 'focused' })); return;
+      console.log(JSON.stringify({ state: 'already-running', action: 'focused', nextCatalogSource: (await syncing).source })); return;
     }
     throw Error('Музыка открыта без подмены. Закрой её, включая значок в трее, и запусти этот ярлык ещё раз.');
   }
-  const catalog = load(path.join(ROOT, 'data/catalog.json'));
+  const catalog = await syncing;
   const planned = plan(archive, catalog);
   const config = { version: VERSION, assets: [...planned.changes].map(([name, bytes]) => ({ pathname: '/' + name.slice(4), body: bytes.toString('base64') })) };
   const hook = fs.readFileSync(path.join(ROOT, 'src/memory-hook.cjs'), 'utf8');
@@ -122,7 +125,7 @@ async function main() {
     if (!unchanged) throw Error('Файлы клиента изменились во время запуска');
     success = true;
     if (deepLink) cp.spawn(loc.executable, [deepLink], { cwd: loc.app, env: environment, windowsHide: true, detached: true, stdio: 'ignore' }).unref();
-    console.log(JSON.stringify({ state: 'connected', clientVersion: planned.version, patchVersion: VERSION, catalogIds: catalog.tracks.length, filesSuppliedInMemory: result.fulfilled,
+    console.log(JSON.stringify({ state: 'connected', clientVersion: planned.version, patchVersion: VERSION, catalogIds: catalog.tracks.length, catalogSource: catalog.source, filesSuppliedInMemory: result.fulfilled,
       installedFilesUnchanged: true, externalInspectorClosed: true, rendererDebugPortForQA: qaPort ? Number(qaPort) : null }, null, 2));
   } finally {
     socket?.close();
