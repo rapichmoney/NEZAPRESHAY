@@ -37,9 +37,9 @@ test('actual supported client modules: both official endpoints execute before re
     assert.equal(response.responseTime, 8);
   }
   const before = archive.read(PLAYER).toString(), after = result.changes.get(PLAYER).toString();
-  const start = after.indexOf('class tN{'), end = after.indexOf('!function(e){e.TRACK=', start);
+  const start = after.search(/class \w+\{get src\(\)\{if\(this.data.__ymsp/), end = after.indexOf('!function(e){e.TRACK=', start);
   assert.ok(start >= 0 && end > start);
-  const Source = vm.runInNewContext('(' + after.slice(start, end) + ')', { Q: { t: Error }, tw: { o: { ENCRAW: 'encraw' } }, tM: { N: {} }, tO: {}, F: { _: (object, key, value) => { object[key] = value; } }, URLSearchParams, performance });
+  const Source = vm.runInNewContext('(' + after.slice(start, end) + ')', { tG: {}, L: { _: (obj,k,v) => {obj[k]=v;} }, Q: { t: Error }, tw: { o: { ENCRAW: 'encraw' } }, tM: { N: {} }, tO: {}, F: { _: (object, key, value) => { object[key] = value; } }, URLSearchParams, performance });
   const replaced = new Source({ data: { __ymsp: 1, urls: ['blob:music-application://desktop/123'], codec: 'mp3', transport: 'raw' }, vsid: 'official-session' });
   assert.equal(replaced.src, 'blob:music-application://desktop/123#t=0');
   replaced.positionSec = 20; assert.equal(replaced.src, 'blob:music-application://desktop/123#t=20');

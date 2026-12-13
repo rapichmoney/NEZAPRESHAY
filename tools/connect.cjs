@@ -4,7 +4,7 @@ const path = require('node:path');
 const cp = require('node:child_process');
 const net = require('node:net');
 const { readArchive, hash } = require('./asar.cjs');
-const { plan, VERSION } = require('./plan.cjs');
+const { plan, VERSION, SUPPORTED } = require('./plan.cjs');
 const { locations, running } = require('./patch.cjs');
 const { load } = require('./catalog.cjs');
 const ROOT = path.resolve(__dirname, '..');
@@ -15,6 +15,19 @@ async function main() {
   if (deepLink && (!/^yandexmusic:\/\//i.test(deepLink) || deepLink.length > 4096 || /[\r\n\0]/.test(deepLink))) throw Error('Неверная ссылка Яндекс Музыки');
   if (qaPort && (!/^\d+$/.test(qaPort) || Number(qaPort) < 1024 || Number(qaPort) > 65535)) throw Error('Invalid QA port');
   const loc = locations(appArg);
+  const archive = readArchive(loc.archive);
+  const pkg = JSON.parse(archive.read('package.json'));
+  if (pkg.name === 'YandexMusic' && !Object.hasOwn(SUPPORTED, pkg.version)) {
+    const env = { ...process.env };
+    delete env.ELECTRON_RUN_AS_NODE;
+    const music = cp.spawn(loc.executable, deepLink ? [deepLink] : [], {
+      cwd: loc.app, env, detached: true, stdio: 'ignore'
+    });
+    await new Promise((resolve, reject) => music.once('spawn', resolve).once('error', reject));
+    music.unref();
+    console.log(JSON.stringify({state:'original', reason:'unsupported-version', version:pkg.version}));
+    return;
+  }
   if (running(loc.app)) {
     const script = "$found = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and [IO.Path]::GetDirectoryName($_.ExecutablePath) -eq $env:YMSP_APP_DIRECTORY -and $_.CommandLine -match '--inspect-brk=127\\.0\\.0\\.1:\\d+' -and $_.CommandLine -notmatch '--type=' }); if ($found.Count -gt 0) { 'found' }";
     const found = cp.execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true, env: { ...process.env, YMSP_APP_DIRECTORY: loc.app } }).trim();
@@ -25,7 +38,7 @@ async function main() {
     }
     throw Error('Музыка открыта без подмены. Закрой её, включая значок в трее, и запусти этот ярлык ещё раз.');
   }
-  const archive = readArchive(loc.archive), catalog = load(path.join(ROOT, 'data/catalog.json'));
+  const catalog = load(path.join(ROOT, 'data/catalog.json'));
   const planned = plan(archive, catalog);
   const config = { version: VERSION, assets: [...planned.changes].map(([name, bytes]) => ({ pathname: '/' + name.slice(4), body: bytes.toString('base64') })) };
   const hook = fs.readFileSync(path.join(ROOT, 'src/memory-hook.cjs'), 'utf8');

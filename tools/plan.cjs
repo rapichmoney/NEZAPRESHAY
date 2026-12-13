@@ -37,9 +37,9 @@ function plan(archive, catalog) {
   const needle = 'getQueryParamsString(){if("error"in this.data)';
   if (player.split(needle).length !== 2) throw Error('Изменился формат источника аудио.');
   player = MARKER + '\n' + player.replace(needle, 'getQueryParamsString(){if(this.data.__ymsp===1)return;if("error"in this.data)');
-  const sourceGetter = 'class tN{get src(){var e,t;';
+  const sourceGetter = 'get src(){var e,t;if("error"in this.data)';
   if (player.split(sourceGetter).length !== 2) throw Error('Изменился формат жизненного цикла источника аудио.');
-  player = player.replace(sourceGetter, 'class tN{get src(){if(this.data.__ymsp===1)globalThis.__ymSongPatch?.retain?.(this);var e,t;');
+  player = player.replace(sourceGetter, 'get src(){if(this.data.__ymsp===1)globalThis.__ymSongPatch?.retain?.(this);var e,t;if("error"in this.data)');
   const config = { version: VERSION, timeoutMs: 4500, tracks: catalog.tracks };
   resources = MARKER + '\n(()=>{"use strict";const __ymspRuntime=' + runtime + '(' + JSON.stringify(config) + ');' +
     'try{Object.defineProperty(globalThis,"__ymSongPatch",{value:Object.freeze({snapshot:__ymspRuntime.snapshot,retain:__ymspRuntime.retain,externalAudio:__ymspRuntime.externalAudio,audioInfo:__ymspRuntime.audioInfo,sourceInfo:__ymspRuntime.sourceInfo,markExternal:__ymspRuntime.markExternal,trackStatus:__ymspRuntime.trackStatus,hasTrack:__ymspRuntime.hasTrack,catalogIds:__ymspRuntime.catalogIds,registerAlias:__ymspRuntime.registerAlias}),configurable:true})}catch{}\n' +
