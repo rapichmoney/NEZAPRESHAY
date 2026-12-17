@@ -48,6 +48,19 @@
   }
   function created(event, contents) { install(contents); }
   app.on('web-contents-created', created);
+  let shown = false;
+  app.on('browser-window-created', (_, win) => {
+    const reveal = () => {
+      if (shown || win.isDestroyed() || !/^music-application:\/\/desktop(?:\/|$)/.test(win.webContents.getURL())) return;
+      shown = true;
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.moveTop();
+      win.focus();
+    };
+    win.once('ready-to-show', reveal);
+    win.webContents.once('did-finish-load', reveal);
+  });
   Object.defineProperty(globalThis, '__ymspMemoryControl', { configurable: true, value: {
     snapshot: () => ({ ...status }),
     closeInspector: () => { setTimeout(() => { delete globalThis.__ymspMemoryControl; inspector.close(); }, 150); }

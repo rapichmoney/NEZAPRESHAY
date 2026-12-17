@@ -13,7 +13,7 @@ internal static class Integration
     private static string Quote(string value) { return "'" + value.Replace("'", "''") + "'"; }
     internal static bool IsInstalled { get { return File.Exists(Path.Combine(Root, "integration.json")); } }
     internal static bool IsInstalledExecutable { get { return String.Equals(Path.GetFullPath(Assembly.GetExecutingAssembly().Location), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase); } }
-    internal static void Install(string music)
+    internal static void CopyLauncher()
     {
         Directory.CreateDirectory(Root);
         string source = Assembly.GetExecutingAssembly().Location;
@@ -21,6 +21,9 @@ internal static class Integration
         {
             if (!File.Exists(Exe) || !SameFile(source, Exe)) File.Copy(source, Exe, true);
         }
+    }
+    internal static void Install(string music)
+    {
         Run(false, music);
     }
     internal static void Uninstall(string music) { Run(true, music); }

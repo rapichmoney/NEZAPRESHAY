@@ -27,13 +27,16 @@ function plan(archive, catalog) {
   if (resources.includes(MARKER) || player.includes(MARKER)) throw Error('Патч уже установлен.');
   for (const [name, expected] of Object.entries(supported.files)) if (hash(archive.read(name)) !== expected) throw Error('Файл клиента отличается от проверенного: ' + name);
   // Anchors pin both modules, methods and native HTTP endpoints. No runtime-wide scanning.
-  for (const [moduleId, endpoint] of [['39968', 'get-file-info'], ['72882', 'resources/v2/file-info']]) {
+  const modern = pkg.version === '5.132.0';
+  const ids = modern ? ['70123','23793'] : ['39968','72882'];
+  const signature = modern ? 'class i extends o.X{httpClient;config;' : 'class s extends n.X{async getFileInfo(t,e){';
+  for (const [moduleId, endpoint] of [[ids[0], 'get-file-info'], [ids[1], 'resources/v2/file-info']]) {
     const start = resources.indexOf(moduleId + ':(t,e,r)=>{');
     const next = resources.indexOf('}},', start + 1);
     if (start < 0 || next < start) throw Error('Не найдена граница модуля ' + moduleId);
     const module = resources.slice(start, next + 1);
-    if (!module.includes('class s extends n.X{async getFileInfo(t,e){') || !module.includes('async getFileInfoBatch(t,e){') || !module.includes('this.httpClient.get("' + endpoint + '"')) throw Error('Изменился формат модуля ' + moduleId);
-    resources = resources.slice(0, next + 1) + ';__ymspRuntime.install(s)' + resources.slice(next + 1);
+    if (!module.includes(signature) || !module.includes('async getFileInfo(t,e){') || !module.includes('async getFileInfoBatch(t,e){') || !module.includes('this.httpClient.get("' + endpoint + '"')) throw Error('Изменился формат модуля ' + moduleId);
+    resources = resources.slice(0, next + 1) + (modern ? ';__ymspRuntime.install(i)' : ';__ymspRuntime.install(s)') + resources.slice(next + 1);
   }
   const needle = 'getQueryParamsString(){if("error"in this.data)';
   if (player.split(needle).length !== 2) throw Error('Изменился формат источника аудио.');

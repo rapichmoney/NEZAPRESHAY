@@ -32,14 +32,9 @@ async function main() {
   const cache = path.join(process.env.LOCALAPPDATA || ROOT, 'YandexMusicSongPatch', 'catalog-v2.json');
   const syncing = syncCatalog(base, cache);
   if (running(loc.app)) {
-    const script = "$found = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and [IO.Path]::GetDirectoryName($_.ExecutablePath) -eq $env:YMSP_APP_DIRECTORY -and $_.CommandLine -match '--inspect-brk=127\\.0\\.0\\.1:\\d+' -and $_.CommandLine -notmatch '--type=' }); if ($found.Count -gt 0) { 'found' }";
-    const found = cp.execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true, env: { ...process.env, YMSP_APP_DIRECTORY: loc.app } }).trim();
-    if (found === 'found') {
-      const environment = { ...process.env }; delete environment.ELECTRON_RUN_AS_NODE;
-      cp.spawn(loc.executable, deepLink ? [deepLink] : [], { cwd: loc.app, env: environment, windowsHide: true, detached: true, stdio: 'ignore' }).unref();
-      console.log(JSON.stringify({ state: 'already-running', action: 'focused', nextCatalogSource: (await syncing).source })); return;
-    }
-    throw Error('Музыка открыта без подмены. Закрой её, включая значок в трее, и запусти этот ярлык ещё раз.');
+    const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
+    cp.spawn(loc.executable, deepLink ? [deepLink] : [], { cwd: loc.app, env, detached:true, stdio:'ignore' }).unref();
+    console.log(JSON.stringify({ state:'already-running', action:'forwarded' })); return;
   }
   const catalog = await syncing;
   const planned = plan(archive, catalog);
@@ -54,7 +49,7 @@ async function main() {
   const launchArgs = ['--inspect-brk=127.0.0.1:' + reservedPort];
   if (qaPort) launchArgs.push('--remote-debugging-address=127.0.0.1', '--remote-debugging-port=' + qaPort);
   // All handles point to NUL, never to the short-lived launcher's pipes.
-  const child = cp.spawn(loc.executable, launchArgs, { cwd: loc.app, env: environment, windowsHide: true, detached: true, stdio: 'ignore' });
+  const child = cp.spawn(loc.executable, launchArgs, { cwd: loc.app, env: environment, detached: true, stdio: 'ignore' });
   let childError;
   child.once('error', error => { childError = error; });
   let socket, success = false;
@@ -124,7 +119,7 @@ async function main() {
     const unchanged = originalArchiveHash === hash(fs.readFileSync(loc.archive)) && originalExeHash === hash(fs.readFileSync(loc.executable));
     if (!unchanged) throw Error('Файлы клиента изменились во время запуска');
     success = true;
-    if (deepLink) cp.spawn(loc.executable, [deepLink], { cwd: loc.app, env: environment, windowsHide: true, detached: true, stdio: 'ignore' }).unref();
+    if (deepLink) cp.spawn(loc.executable, [deepLink], { cwd: loc.app, env: environment, detached: true, stdio: 'ignore' }).unref();
     console.log(JSON.stringify({ state: 'connected', clientVersion: planned.version, patchVersion: VERSION, catalogIds: catalog.tracks.length, catalogSource: catalog.source, filesSuppliedInMemory: result.fulfilled,
       installedFilesUnchanged: true, externalInspectorClosed: true, rendererDebugPortForQA: qaPort ? Number(qaPort) : null }, null, 2));
   } finally {

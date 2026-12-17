@@ -20,7 +20,7 @@ function harness() {
     app.emit('web-contents-created', {}, window);
     return { window, debug, calls };
   }
-  return { context, assets, contents, closed: () => closed };
+  return { app, context, assets, contents, closed: () => closed };
 }
 test('memory hook never attaches to the official login window or lookalike origins', () => {
   const h = harness();
@@ -50,4 +50,24 @@ test('only two exact local scripts are fulfilled; unrelated requests continue un
   assert.equal(c.debug.isAttached(), true); assert.equal(c.calls.at(-1).method, 'Fetch.enable');
   assert.equal(c.debug.listenerCount('message'), 1);
   h.context.__ymspMemoryControl.closeInspector(); assert.equal(h.closed(), 1); assert.equal(h.context.__ymspMemoryControl, undefined);
+});
+
+test('startup restores the desktop window once and leaves login alone', () => {
+  const {app} = harness(), calls = [];
+  function create(url) {
+    const win = new EventEmitter();
+    win.webContents = new EventEmitter();
+    win.webContents.getURL = () => url;
+    win.isDestroyed = () => false;
+    win.isMinimized = () => true;
+    for (const action of ['restore','show','moveTop','focus']) win[action] = () => calls.push(action);
+    app.emit('browser-window-created', {}, win);
+    win.emit('ready-to-show');
+    win.webContents.emit('did-finish-load');
+  }
+  create('https://passport.yandex.ru/');
+  assert.deepEqual(calls, []);
+  create('music-application://desktop/');
+  create('music-application://desktop/');
+  assert.deepEqual(calls, ['restore','show','moveTop','focus']);
 });

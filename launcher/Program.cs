@@ -28,14 +28,17 @@ internal static class Program
             }
             if (!Integration.IsInstalledExecutable)
             {
-                Integration.Install(app);
-                var installed = new ProcessStartInfo(Integration.Exe, "--launch" + DeepLinkArgument(args) + QaArgument(args)) { UseShellExecute = false, CreateNoWindow = true };
+                Integration.CopyLauncher();
+                var installed = new ProcessStartInfo(Integration.Exe, "--install" + DeepLinkArgument(args) + QaArgument(args)) { UseShellExecute = false, CreateNoWindow = true };
                 Process.Start(installed);
                 return 0;
             }
-            Integration.Install(app);
-            if (Array.IndexOf(args, "--repair-only") >= 0) return 0;
-            if (Updater.TryUpdate()) return 0;
+            if (Array.IndexOf(args, "--repair-only") >= 0) { Integration.Install(app); return 0; }
+            if (FindDeepLink(args) == null && RestoreMusic(app))
+            {
+                if (Array.IndexOf(args, "--launch") < 0 || !Integration.IsInstalled) Integration.Install(app);
+                return 0;
+            }
             byte[] payload;
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("SongPatch.Payload"))
             using (var memory = new MemoryStream())
@@ -91,6 +94,7 @@ internal static class Program
             try { File.WriteAllText(Path.Combine(baseDirectory, "last-launch.txt"), log, Encoding.UTF8); } catch { }
             if (exitCode != 0) throw new Exception(errors.Length > 0 ? errors.ToString().Trim() : "Не удалось подключить подмену. Закрой Музыку и повтори запуск.");
             Integration.Install(app);
+            Updater.TryUpdate();
             return 0;
         }
         catch (Exception error)
@@ -109,6 +113,49 @@ internal static class Program
                     try { Directory.Delete(resolved, true); } catch { }
             }
         }
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr handle, int command);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr handle);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr handle);
+    private delegate bool WindowVisitor(IntPtr hwnd, IntPtr param);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool EnumWindows(WindowVisitor visitor, IntPtr param);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int length);
+    private static bool RestoreMusic(string app)
+    {
+        string path = Path.Combine(app, "Яндекс Музыка.exe");
+        var ids = new System.Collections.Generic.HashSet<uint>();
+        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
+        using (process)
+        {
+            try
+            {
+                if (String.Equals(process.MainModule.FileName, path, StringComparison.OrdinalIgnoreCase)) ids.Add((uint)process.Id);
+            }
+            catch (InvalidOperationException) {}
+            catch (System.ComponentModel.Win32Exception) {}
+        }
+        if (ids.Count == 0) return false;
+        bool found = false;
+        EnumWindows(delegate(IntPtr handle, IntPtr unused) {
+            uint pid;
+            GetWindowThreadProcessId(handle, out pid);
+            if (!ids.Contains(pid)) return true;
+            var name = new StringBuilder(128);
+            GetClassName(handle, name, name.Capacity);
+            if (name.ToString() != "Chrome_WidgetWin_1") return true;
+            ShowWindowAsync(handle, IsIconic(handle) ? 9 : 5);
+            SetForegroundWindow(handle);
+            found = true;
+            return false;
+        }, IntPtr.Zero);
+        return found;
     }
     private static string Quote(string value) { return "\"" + value.Replace("\"", "\\\"") + "\""; }
     private static string FindDeepLink(string[] args)

@@ -22,5 +22,13 @@
       "app/_next/static/chunks/6820-53ec1b7cf61b81cf.js": "11b3ff280e27a505ff75e958fc8176b2d7661fb15c1036850d8f1fd15d3f6653",
       "app/_next/static/chunks/app/(product)/layout-c8d6179a605dcf9b.js": "fccbf9f2296762cc1ce6970def7f236cc41a3104efd8ed29ae43993ba0d221db"
     }
+  },
+  "5.132.0": {
+    "resource": "app/_next/static/chunks/9765-124da6b8865bfc4d.js",
+    "player": "app/_next/static/chunks/app/(product)/layout-11f41026cfb95e09.js",
+    "files": {
+      "app/_next/static/chunks/9765-124da6b8865bfc4d.js": "beeb9052b9935d81ef8319831cd2ed8859471142418aabdd8a1a6dc30c7f075d",
+      "app/_next/static/chunks/app/(product)/layout-11f41026cfb95e09.js": "ffdb78ed613df4f7524adfe8542f0c87239c0ce16981f711a0ed03c193c6e398"
+    }
   }
 }

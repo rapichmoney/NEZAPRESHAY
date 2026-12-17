@@ -20,11 +20,12 @@ test('actual supported client modules: both official endpoints execute before re
   const baseline = { self: {} }; vm.runInNewContext(archive.read(RESOURCE).toString(), baseline);
   const nativeModules = baseline.self.webpackChunk_N_E[0][1];
   assert.deepEqual(Object.keys(modules), Object.keys(nativeModules));
-  for (const id of Object.keys(nativeModules)) if (!['39968', '72882'].includes(id)) assert.equal(String(modules[id]), String(nativeModules[id]), 'unrelated module ' + id);
-  for (const [moduleId, field, endpoint] of [['39968', 'downloadInfo', 'get-file-info'], ['72882', 'fileInfo', 'resources/v2/file-info']]) {
+  const ids = result.version === '5.132.0' ? ['70123','23793'] : ['39968','72882'];
+  for (const id of Object.keys(nativeModules)) if (!ids.includes(id)) assert.equal(String(modules[id]), String(nativeModules[id]), 'unrelated module ' + id);
+  for (const [moduleId, field, endpoint] of [[ids[0], 'downloadInfo', 'get-file-info'], [ids[1], 'fileInfo', 'resources/v2/file-info']]) {
     const exports = {}, calls = [];
     class Base { createHttpOptions(options) { return options; } }
-    const require = id => ({ 9519: { _: (target, key, value) => { target[key] = value; } }, 13964: { P: value => value }, 55532: { X: Base } })[id];
+    const require = id => ({ 27633:{P:v=>v},25759:{X:Base},9519: { _: (target, key, value) => { target[key] = value; } }, 13964: { P: value => value }, 55532: { X: Base } })[id];
     require.d = (target, getters) => { for (const [key, get] of Object.entries(getters)) Object.defineProperty(target, key, { get }); };
     modules[moduleId]({}, exports, require);
     const info = { trackId: '123', transport: 'raw', codec: 'aac', urls: ['https://official.invalid/audio'] };
@@ -39,7 +40,7 @@ test('actual supported client modules: both official endpoints execute before re
   const before = archive.read(PLAYER).toString(), after = result.changes.get(PLAYER).toString();
   const start = after.search(/class \w+\{get src\(\)\{if\(this.data.__ymsp/), end = after.indexOf('!function(e){e.TRACK=', start);
   assert.ok(start >= 0 && end > start);
-  const Source = vm.runInNewContext('(' + after.slice(start, end) + ')', { tG: {}, L: { _: (obj,k,v) => {obj[k]=v;} }, Q: { t: Error }, tw: { o: { ENCRAW: 'encraw' } }, tM: { N: {} }, tO: {}, F: { _: (object, key, value) => { object[key] = value; } }, URLSearchParams, performance });
+  const Source = vm.runInNewContext('(' + after.slice(start, end) + ')', { T:{_:(obj,k,v)=>{obj[k]=v;}}, tj:{U:{}}, tG: {}, L: { _: (obj,k,v) => {obj[k]=v;} }, Q: { t: Error }, tw: { o: { ENCRAW: 'encraw' } }, tM: { N: {} }, tO: {}, F: { _: (object, key, value) => { object[key] = value; } }, URLSearchParams, performance });
   const replaced = new Source({ data: { __ymsp: 1, urls: ['blob:music-application://desktop/123'], codec: 'mp3', transport: 'raw' }, vsid: 'official-session' });
   assert.equal(replaced.src, 'blob:music-application://desktop/123#t=0');
   replaced.positionSec = 20; assert.equal(replaced.src, 'blob:music-application://desktop/123#t=20');
