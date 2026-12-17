@@ -143,10 +143,22 @@ function Set-BackedValue($path,$name,$value){
     New-ItemProperty -LiteralPath $path -Name $name -Value $value -PropertyType String -Force|Out-Null
 }
 function Save-IntegratedShortcut($path,$arguments){
-    try{[MusicShortcut]::Save($path,$target,$arguments,$root,($official+',0'))}
+    $tmp=Join-Path ([IO.Path]::GetDirectoryName($path)) ('.nz-'+[guid]::NewGuid().ToString('N')+'.lnk')
+    try{
+        # Start from an empty link so old shell IDs and advertised targets cannot survive.
+        [MusicShortcut]::Save($tmp,$target,$arguments,$root,($official+',0'))
+        $check=[MusicShortcut]::Read($tmp)
+        if($check.TargetPath -ne $target -or $check.Arguments -ne $arguments -or $check.WorkingDirectory -ne $root){
+            throw [IO.IOException]::new('Shortcut verification failed')
+        }
+        if([IO.File]::Exists($path)){
+            [IO.File]::Replace($tmp,$path,$tmp+'.previous')
+            [IO.File]::Delete($tmp+'.previous')
+        }else{[IO.File]::Move($tmp,$path)}
+    }
     catch [IO.IOException],[UnauthorizedAccessException],[Runtime.InteropServices.COMException]{
         Write-Warning ('Could not save shortcut {0}: {1}' -f $path,$_.Exception.Message)
-    }
+    }finally{if([IO.File]::Exists($tmp)){[IO.File]::Delete($tmp)}}
 }
 $desktop=[Environment]::GetFolderPath('DesktopDirectory','DoNotVerify')
 $programs=[Environment]::GetFolderPath('Programs','DoNotVerify')
@@ -155,13 +167,31 @@ foreach($folder in $roots){
     if(![IO.Directory]::Exists($folder)){continue}
     foreach($file in Get-ChildItem -LiteralPath $folder -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue){
         if($file.Extension -ne '.lnk'){continue}
+        $known=$state.Shortcuts|Where-Object Path -eq $file.FullName|Select-Object -First 1
+        $created=$state.Created -contains $file.FullName
+        $legacy=Join-Path $root 'YandexMusic-UNCENSORED.exe'
+        $link=$null
         try{$link=[MusicShortcut]::Read($file.FullName)}
-        catch [IO.IOException],[UnauthorizedAccessException],[Runtime.InteropServices.COMException]{
-            Write-Warning ('Could not read shortcut {0}: {1}' -f $file.FullName,$_.Exception.Message)
-            continue
+        catch{
+            if(!$known -and !$created -and !($file.DirectoryName -eq $programs -and $file.Name -eq 'Яндекс Музыка.lnk')){continue}
+            if($file.Attributes -band [IO.FileAttributes]::ReparsePoint){continue}
+            if(!$known -and !$created){
+                # Preserve the unreadable file before repairing the standard Start menu entry.
+                $backup=Join-Path $root ('broken-'+[guid]::NewGuid().ToString('N')+'.lnk.bak')
+                try{[IO.File]::Copy($file.FullName,$backup)}catch{continue}
+            }
         }
-        if($link.TargetPath -ne $official -and !($link.TargetPath -eq $target -or $link.TargetPath -eq (Join-Path $root 'YandexMusic-UNCENSORED.exe') -and ($state.Shortcuts|Where-Object Path -eq $file.FullName))){continue}
-        if(!($state.Shortcuts|Where-Object Path -eq $file.FullName)){$state.Shortcuts+=@([pscustomobject]@{Path=$file.FullName;Target=$link.TargetPath;Arguments=$link.Arguments;Directory=$link.WorkingDirectory;Icon=$link.IconLocation});Save-State $state}
+        if($link -and $link.TargetPath -ne $official -and $link.TargetPath -ne $target -and $link.TargetPath -ne $legacy){
+            if($link.TargetPath -or (!$known -and !$created)){continue}
+        }
+        if($created){continue}
+        if(!$known){
+            if(!$link -or $link.TargetPath -ne $official){
+                $link=[pscustomobject]@{TargetPath=$official;Arguments='';WorkingDirectory=[IO.Path]::GetDirectoryName($official);IconLocation=$official+',0'}
+            }
+            $state.Shortcuts+=@([pscustomobject]@{Path=$file.FullName;Target=$link.TargetPath;Arguments=$link.Arguments;Directory=$link.WorkingDirectory;Icon=$link.IconLocation})
+            Save-State $state
+        }
         $previous=$state.Shortcuts|Where-Object Path -eq $file.FullName|Select-Object -First 1
         $port=[regex]::Match($previous.Arguments,'--remote-debugging-port[= ](\d+)').Groups[1].Value
         $arguments='--launch'+$(if($port){' --qa-port='+$port}else{''})
@@ -179,7 +209,13 @@ foreach($location in 'Desktop','Programs'){
         continue
     }
     $path=Join-Path $folder $shortcutNames[$location]
-    if(Test-Path -LiteralPath $path){if($state.Created -notcontains $path){continue}}
+    if(Test-Path -LiteralPath $path){
+        if($state.Created -notcontains $path){continue}
+        try{
+            $currentLink=[MusicShortcut]::Read($path)
+            if($currentLink.TargetPath -and $currentLink.TargetPath -notin @($target,$official,(Join-Path $root 'YandexMusic-UNCENSORED.exe'))){continue}
+        }catch{if((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint){continue}}
+    }
     else{$state.Created+=@($path);Save-State $state}
     Save-IntegratedShortcut $path $launchArguments
 }

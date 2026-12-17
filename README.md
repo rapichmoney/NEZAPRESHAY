@@ -8,4 +8,6 @@
 
 [Скачать для Windows](https://github.com/rapichmoney/NEZAPRESHAY/releases/latest) · [Проверить в Safari на iPhone](safari/README.md) · [OSTROVOK](https://github.com/rapichmoney/OSTROVOK)
 
+Если ярлык в «Пуске» выдаёт ошибку сопоставления, запустите скачанный NEZAPRESHAY.exe напрямую. После запуска проверьте ярлык «Яндекс Музыка». Если старая закреплённая плитка не работает, открепите её и закрепите «НЕЗАПРЕЩАЙ» из списка приложений.
+
 ![Каталог удалённых треков](docs/images/removed-tracks.png)
