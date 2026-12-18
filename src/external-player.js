@@ -104,12 +104,41 @@
     image.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:4px;pointer-events:none';
     cover.style.position = 'relative'; cover.append(image);
   }
+  function waveStatus(title, entity) {
+    const meta = entity?.data?.meta;
+    const url = entity?.mediaSourceData?.data?.urls?.[0];
+    const loaded = title && meta?.title && url && globalThis.__ymSongPatch?.sourceInfo?.(meta.id,url)
+      && [...title.children].some(el => el.textContent.trim() === meta.title.trim());
+    const mark = document.querySelector('[data-ymsp-wave]');
+    if (mark && (!loaded || mark.parentElement !== title)) {
+      mark.parentElement?.removeAttribute('data-ymsp-loaded');
+      mark.remove();
+    }
+    if (!loaded || mark?.parentElement === title) return;
+    if (!document.querySelector('style[data-ymsp-wave-style]')) {
+      const style = document.createElement('style');
+      style.dataset.ymspWaveStyle = '';
+      style.textContent = `
+        [data-test-id="VIBE_PLAYERBAR_TRACK_NAME"][data-ymsp-loaded]{padding-block-end:16px;animation:none}
+        [data-ymsp-wave]{position:absolute;inset-inline:0;top:calc(50% + 5px);display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none;color:inherit;font-family:inherit;font-weight:500;font-size:12px;line-height:14px;white-space:nowrap}
+        [data-ymsp-wave] svg{width:14px;height:14px}
+      `;
+      document.head.append(style);
+    }
+    const label = document.createElement('span');
+    label.dataset.ymspWave = '';
+    label.setAttribute('aria-label','НЕЗАПРЕЩАЙ. Загружена версия без цензуры');
+    label.innerHTML = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 7v2m3-5v8m3-10v12m3-10v8m3-5v2"/></svg>Без цензуры';
+    title.dataset.ymspLoaded = '';
+    title.append(label);
+  }
   function refresh() {
     const patch = globalThis.__ymSongPatch;
     if (!patch?.externalAudio || !patch?.hasTrack) return;
-    const info = inspect(document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"] button'));
+    const info = inspect(document.querySelector('[data-test-id="VIBE_PLAYERBAR_TRACK_NAME"]') || document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"] button'));
     const playback = connect(info.controller);
     const current = playback?.state.queueState.currentEntity.value?.entity;
+    waveStatus(document.querySelector('[data-test-id="VIBE_PLAYERBAR_TRACK_NAME"]'), current);
     const external = !!current && externalEntities.has(current);
     for (const button of document.querySelectorAll('[data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="LIKE_BUTTON"], [data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="DISLIKE_BUTTON"]')) {
       if (external) {
@@ -145,7 +174,7 @@
   }
   function start() {
     Object.defineProperty(globalThis, '__ymspPlaybackSource', { configurable: true, value: () => {
-      const info = inspect(document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"] button'));
+      const info = inspect(document.querySelector('[data-test-id="VIBE_PLAYERBAR_TRACK_NAME"]') || document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"] button'));
       const playback = connect(info.controller);
       const entity = playback?.state.queueState.currentEntity.value?.entity;
       const source = globalThis.__ymSongPatch?.sourceInfo?.(entity?.data?.meta?.id, entity?.mediaSourceData?.data?.urls?.[0]);
