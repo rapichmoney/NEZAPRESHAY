@@ -4,7 +4,7 @@
   const patch = globalThis.__ymSongPatch, library = globalThis.__ymspRemovedLibrary;
   if (!patch || !library || window.__nzSearch) return;
   window.__nzSearch = true;
-  let view, pending, playing = false;
+  let view, pending, playing = null;
   const make = (tag, text, css) => {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
@@ -13,6 +13,7 @@
   };
   function close() {
     if (!view) return;
+    playing?.abort();
     view.abort.abort();
     view.panel.remove();
     view.page.removeAttribute('data-nz-open');
@@ -21,23 +22,34 @@
     view = null;
   }
   async function play(button, track, tracks) {
-    if (playing) return;
-    playing = true;
+    if (button.hasAttribute("aria-busy")) return;
+    playing?.abort();
+    const selection = playing = new AbortController();
+    const status = button.lastChild;
+    status.dataset.duration ??= status.textContent;
+    status.textContent = 'Загрузка…';
     button.setAttribute('aria-busy','true');
     try {
+      const url = await patch.externalAudio(track.id, selection.signal);
+      if (selection.signal.aborted || !button.isConnected) return;
+      if (!url) throw Error('audio');
       const {controller} = inspect(document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"] button'));
       const playback = connect(controller);
       const queue = tracks.filter(t => patch.hasTrack(t.id));
       const entitiesData = queue.map(t => {
-        if (t.available) return {type:'music', meta:JSON.parse(JSON.stringify(t))};
         const meta = {...JSON.parse(JSON.stringify(t)), available:true};
         delete meta.error;
-        return {type:'music', meta, __ymspExternal:true};
+        return {type:'music', meta, __ymspExternal:true, __ymspCatalogAvailable:!!t.available};
       });
       const context = controller.factory.createContext({data:{type:'various',meta:{id:String(track.id)},from:'desktop-search-search-default',overrideContextType:'search'}});
       await playback.playContext({context,entitiesData,queueParams:{index:queue.indexOf(track)},loadContextMeta:false});
-    } catch { button.lastChild.textContent = 'Ошибка воспроизведения'; }
-    finally { playing = false; button.removeAttribute('aria-busy'); }
+    } catch {
+      if (!selection.signal.aborted) status.textContent = 'Не удалось загрузить. Повторить';
+    } finally {
+      if (playing === selection) playing = null;
+      if (status.textContent === 'Загрузка…') status.textContent = status.dataset.duration;
+      button.removeAttribute('aria-busy');
+    }
   }
   function draw(v) {
     const query = v.input.value;

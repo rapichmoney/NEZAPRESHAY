@@ -164,7 +164,7 @@
     const current = playback?.state.queueState.currentEntity.value?.entity;
     barStatus(current);
     waveStatus(document.querySelector('[data-test-id="VIBE_PLAYERBAR_TRACK_NAME"]'), current);
-    const external = !!current && externalEntities.has(current);
+    const external = !!current && externalEntities.has(current) && !current.data.__ymspCatalogAvailable;
     for (const button of document.querySelectorAll('[data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="LIKE_BUTTON"], [data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="DISLIKE_BUTTON"]')) {
       if (external) {
         if (!button.hasAttribute('data-ymsp-disabled-like')) button.dataset.ymspDisabledLike = String(button.disabled);

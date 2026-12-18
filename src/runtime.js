@@ -62,13 +62,18 @@
       return;
     }
   }
-  async function download(id, deadline, signal) {
+  async function download(id, deadline, signal, explicit = false) {
     const url = catalog.get(aliases.get(id) || id);
     if (!validUrl(url)) return null;
-    if (now() - (failures.get(id) || 0) < 60_000) return null;
+    if (!explicit && now() - (failures.get(id) || 0) < 60_000) return null;
     prune();
     const cached = blobs.get(id);
     if (cached) { cached.used = now(); return cached.url; }
+    if (explicit && (pending.has(id) || pending.size >= 2)) {
+      await (pending.get(id) || Promise.race(pending.values()));
+      if (signal?.aborted || now() >= deadline) return null;
+      return download(id, deadline, signal, true);
+    }
     if (pending.has(id)) return pending.get(id);
     if (pending.size >= 2 || retainedBytes >= maxBytes || now() >= deadline || signal?.aborted) return null;
     const work = (async () => {
@@ -157,7 +162,7 @@
   async function externalAudio(requestedId, signal) {
     const id = idOf(requestedId);
     if (!id || !hasTrack(id) || /^6000000\d{8}$/.test(id)) return null;
-    return download(id, now() + (config.timeoutMs || 4500), signal);
+    return download(id, now() + 30000, signal, true);
   }
   function markExternal(requestedId, url) {
     const id = idOf(requestedId);

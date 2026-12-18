@@ -188,3 +188,23 @@ test('truncated MP4 brand declaration is rejected', async () => {
   } });
   assert.equal(await h.runtime.externalAudio('123'), null);
 });
+test('catalog playback retries after the official file-info request failed', async () => {
+  let attempts = 0;
+  const h = harness({fetcher: async target => {
+    if (++attempts === 1) throw Error('timeout');
+    const bytes = Buffer.alloc(512); bytes.write('ID3');
+    const response = new Response(bytes);
+    Object.defineProperty(response, 'url', { value: target });
+    return response;
+  }});
+  assert.equal(await h.resource.getFileInfo({trackId:'123'}), h.original);
+  assert.match(await h.runtime.externalAudio('123'), /^blob:/);
+  assert.equal(attempts, 2);
+});
+test('catalog selection waits for a slot when both preload slots are occupied', async () => {
+  const ids = ['123','124','125'];
+  const h = harness({tracks: ids.map(id => [id, url(id)])});
+  const urls = await Promise.all(ids.map(id => h.runtime.externalAudio(id)));
+  assert.ok(urls.every(value => value?.startsWith('blob:')));
+  assert.equal(h.calls.length, 3);
+});
