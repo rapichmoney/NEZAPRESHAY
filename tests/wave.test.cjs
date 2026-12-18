@@ -8,7 +8,7 @@ test('wave label follows exact loaded source and disappears on fallback or title
   const document = {head:{append(){}},querySelector:q=>q.startsWith('style')?null:mark,
     createElement:()=>({dataset:{},setAttribute(){},remove(){mark=null;this.parentElement=null;}})};
   const patch = {sourceInfo:(id,url)=>id==='42' && url==='blob:loaded'};
-  const refresh = vm.runInNewContext('('+source.slice(source.indexOf('function waveStatus'),source.indexOf('function refresh()'))+')',{document,__ymSongPatch:patch});
+  const refresh = vm.runInNewContext('(()=>{'+source.slice(source.indexOf('function loadedLabel'),source.indexOf('function refresh()'))+'return waveStatus})()',{document,__ymSongPatch:patch});
   const entity = {data:{meta:{id:'42',title:'Song'}},mediaSourceData:{data:{urls:['blob:loaded']}}};
   refresh(title,entity);
   const first = mark;
@@ -22,4 +22,20 @@ test('wave label follows exact loaded source and disappears on fallback or title
   title.children[0].textContent='Next';
   refresh(title,entity);
   assert.equal(mark,null);
+});
+test('bottom bar requires matching active source, removes stale labels and avoids duplicates', () => {
+  let mark;
+  const container = {append(label){assert.ok(!mark);mark=label;label.parentElement=this;}};
+  const title = {href:'https://music.yandex.ru/album?trackId=42',closest:()=>container};
+  const document = {querySelector:q=>q.includes('TRACK_TITLE')?title:mark,
+    createElement:()=>({dataset:{},style:{},firstElementChild:{style:{}},setAttribute(){},remove(){mark=null;}})};
+  const patch = {sourceInfo:(id,url)=>url==='blob:active'?{id}:null};
+  const refresh = vm.runInNewContext('(()=>{'+source.slice(source.indexOf('function loadedLabel'),source.indexOf('function waveStatus'))+'return barStatus})()',{document,URL,location:{href:title.href},__ymSongPatch:patch});
+  const entity = {data:{meta:{id:'42'}},mediaSourceData:{data:{urls:['blob:active']}}};
+  refresh(entity);refresh(entity);assert.ok(mark);
+  title.href='https://music.yandex.ru/album?trackId=43';
+  refresh(entity);assert.equal(mark,null);
+  entity.data.meta.id='43';refresh(entity);assert.ok(mark);
+  entity.mediaSourceData.data.urls[0]='https://official.invalid';
+  refresh(entity);assert.equal(mark,null);
 });

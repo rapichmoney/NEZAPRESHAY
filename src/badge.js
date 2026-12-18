@@ -25,24 +25,6 @@
       container.append(mark);
     }
   }
-  function refreshTrackMark() {
-    const player = document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"]');
-    const title = player?.querySelector('[data-test-id="TRACK_TITLE"]');
-    const container = title?.closest('[class*="Meta_titleContainer"]');
-    const id = title ? new URL(title.href, location.href).searchParams.get('trackId') : null;
-    const patch = globalThis.__ymSongPatch;
-    const state = id && (patch?.trackStatus ? patch.trackStatus(id) : patch?.snapshot?.().events?.filter(event => event.id === id && ['replace', 'fallback'].includes(event.type)).at(-1)?.type);
-    const existing = document.querySelector('[data-ymsp-track-mark]');
-    if (!container || state !== 'replace') { existing?.remove(); return; }
-    if (existing?.parentElement === container) return;
-    existing?.remove();
-    const mark = document.createElement('span');
-    mark.dataset.ymspTrackMark = '';
-    mark.textContent = 'НЕЗАПРЕЩАЙ';
-    mark.title = 'Для этого трека подключена версия без цензуры';
-    mark.style.cssText = 'display:inline-flex;align-items:center;flex:none;margin-inline:6px;padding:1px 4px;border:1px solid currentColor;border-radius:3px;font:500 9px/12px inherit;font-family:inherit;font-size:9px;font-weight:500;line-height:12px;color:inherit;white-space:nowrap;opacity:.8';
-    container.insertBefore(mark, container.querySelector('[data-test-id="PLAYERBAR_DESKTOP_CONTEXT_MENU_BUTTON"]')?.parentElement?.parentElement || null);
-  }
   function mount() {
     scheduled = false;
     document.getElementById('ymsp-project-badge')?.remove();
@@ -129,6 +111,6 @@
       if (toggle?.getAttribute('aria-expanded') === 'true') toggle.click();
     }, 100);
   }, true);
-  function start() { mount(); refreshTrackMark(); refreshListMarks(); setInterval(() => { refreshTrackMark(); refreshListMarks(); }, 1000); new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
+  function start() { mount(); refreshListMarks(); setInterval(() => { refreshListMarks(); }, 1000); new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })
