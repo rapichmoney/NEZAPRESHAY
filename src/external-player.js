@@ -110,10 +110,12 @@
     label.innerHTML = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 7v2m3-5v8m3-10v12m3-10v8m3-5v2"/></svg>Без цензуры';
     return label;
   }
-  function barStatus(entity) {
-    const title = document.querySelector('[data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="TRACK_TITLE"]');
-    const container = title?.closest('[class*="Meta_metaContainer"]');
-    const mark = document.querySelector('[data-ymsp-track-mark]');
+  function barStatus(entity, fullscreen = false) {
+    const title = document.querySelector(fullscreen
+      ? '[data-test-id="FULLSCREEN_PLAYER_MODAL"] [class*="FullscreenPlayerDesktopContent_info"] [data-test-id="TRACK_TITLE"]'
+      : '[data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="TRACK_TITLE"]');
+    const container = title?.closest(fullscreen ? '[class*="Meta_titleContainer"]' : '[class*="Meta_metaContainer"]');
+    const mark = document.querySelector(fullscreen ? '[data-ymsp-fullscreen-mark]' : '[data-ymsp-track-mark]');
     const id = title?.href && new URL(title.href,location.href).searchParams.get('trackId');
     const meta = entity?.data?.meta;
     const url = entity?.mediaSourceData?.data?.urls?.[0];
@@ -125,9 +127,13 @@
     if (mark?.parentElement === container) return;
     mark?.remove();
     const label = loadedLabel();
-    label.dataset.ymspTrackMark = '';
+    label.dataset[fullscreen ? 'ymspFullscreenMark' : 'ymspTrackMark'] = '';
     label.style.cssText = 'display:flex;align-items:center;gap:4px;font:inherit;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;color:inherit;opacity:.8;pointer-events:none';
     label.firstElementChild.style.cssText = 'width:14px;height:14px;flex:none';
+    if (fullscreen) {
+      label.style.marginInlineStart = '6px';
+      label.style.flex = 'none';
+    }
     container.append(label);
   }
   function waveStatus(title, entity) {
@@ -163,6 +169,7 @@
     const playback = connect(info.controller);
     const current = playback?.state.queueState.currentEntity.value?.entity;
     barStatus(current);
+    barStatus(current, true);
     waveStatus(document.querySelector('[data-test-id="VIBE_PLAYERBAR_TRACK_NAME"]'), current);
     const external = !!current && externalEntities.has(current) && !current.data.__ymspCatalogAvailable;
     for (const button of document.querySelectorAll('[data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="LIKE_BUTTON"], [data-test-id="PLAYERBAR_DESKTOP"] [data-test-id="DISLIKE_BUTTON"]')) {

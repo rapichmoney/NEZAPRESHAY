@@ -10,7 +10,7 @@
     const patch = globalThis.__ymSongPatch;
     if (!patch?.hasTrack) return;
     for (const title of document.querySelectorAll('[data-test-id="TRACK_TITLE"]')) {
-      if (title.closest('[data-test-id="PLAYERBAR_DESKTOP"]')) continue;
+      if (title.closest('[data-test-id="PLAYERBAR_DESKTOP"], [data-test-id="FULLSCREEN_PLAYER_MODAL"]')) continue;
       const container = title.closest('[class*="Meta_titleContainer"]');
       if (!container) continue;
       const id = new URL(title.href, location.href).searchParams.get('trackId');
