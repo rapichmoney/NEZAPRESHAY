@@ -77,7 +77,7 @@
       row.append(cover,text);
       if (liked) row.append(make('span','В «Мне нравится»','color:#aaa;font-size:12px'));
       const seconds = Math.floor(track.durationMs/1000);
-      row.append(make('span','НЕЗАПРЕЩАЙ','font-size:11px;color:#aaa'),make('span',seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'','color:#aaa;font-size:14px'));
+      row.append(make('span','Без цензуры','font-size:11px;color:#aaa;white-space:nowrap'),make('span',seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'','color:#aaa;font-size:14px'));
       row.onclick = () => play(row,track,tracks);
       return row;
     }
