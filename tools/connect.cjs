@@ -17,17 +17,6 @@ async function main() {
   const loc = locations(appArg);
   const archive = readArchive(loc.archive);
   const pkg = JSON.parse(archive.read('package.json'));
-  if (pkg.name === 'YandexMusic' && !Object.hasOwn(SUPPORTED, pkg.version)) {
-    const env = { ...process.env };
-    delete env.ELECTRON_RUN_AS_NODE;
-    const music = cp.spawn(loc.executable, deepLink ? [deepLink] : [], {
-      cwd: loc.app, env, detached: true, stdio: 'ignore'
-    });
-    await new Promise((resolve, reject) => music.once('spawn', resolve).once('error', reject));
-    music.unref();
-    console.log(JSON.stringify({state:'original', reason:'unsupported-version', version:pkg.version}));
-    return;
-  }
   const base = load(path.join(ROOT, 'data/catalog.json'));
   const cache = path.join(process.env.LOCALAPPDATA || ROOT, 'YandexMusicSongPatch', 'catalog-v2.json');
   const syncing = syncCatalog(base, cache);
@@ -37,7 +26,20 @@ async function main() {
     console.log(JSON.stringify({ state:'already-running', action:'forwarded' })); return;
   }
   const catalog = await syncing;
-  const planned = plan(archive, catalog);
+  let planned;
+  try { planned = plan(archive, catalog, {auto:true}); }
+  catch (error) {
+    if (pkg.name !== 'YandexMusic' || Object.hasOwn(SUPPORTED, pkg.version)) throw error;
+    const env = { ...process.env };
+    delete env.ELECTRON_RUN_AS_NODE;
+    const music = cp.spawn(loc.executable, deepLink ? [deepLink] : [], {
+      cwd: loc.app, env, detached: true, stdio: 'ignore'
+    });
+    await new Promise((resolve, reject) => music.once('spawn', resolve).once('error', reject));
+    music.unref();
+    console.log(JSON.stringify({state:'original', reason:'incompatible-layout', detail:/^(matches-[0-9-]+|unsupported-layout|already-patched)$/.test(error.message) ? error.message : 'validation-failed', version:pkg.version}));
+    return;
+  }
   const config = { version: VERSION, assets: [...planned.changes].map(([name, bytes]) => ({ pathname: '/' + name.slice(4), body: bytes.toString('base64') })) };
   const hook = fs.readFileSync(path.join(ROOT, 'src/memory-hook.cjs'), 'utf8');
   const originalArchiveHash = hash(archive.data), originalExeHash = hash(fs.readFileSync(loc.executable));
@@ -120,7 +122,7 @@ async function main() {
     if (!unchanged) throw Error('Файлы клиента изменились во время запуска');
     success = true;
     if (deepLink) cp.spawn(loc.executable, [deepLink], { cwd: loc.app, env: environment, detached: true, stdio: 'ignore' }).unref();
-    console.log(JSON.stringify({ state: 'connected', clientVersion: planned.version, patchVersion: VERSION, catalogIds: catalog.tracks.length, catalogSource: catalog.source, filesSuppliedInMemory: result.fulfilled,
+    console.log(JSON.stringify({ state: 'connected', detection: planned.detection, clientVersion: planned.version, patchVersion: VERSION, catalogIds: catalog.tracks.length, catalogSource: catalog.source, filesSuppliedInMemory: result.fulfilled,
       installedFilesUnchanged: true, externalInspectorClosed: true, rendererDebugPortForQA: qaPort ? Number(qaPort) : null }, null, 2));
   } finally {
     socket?.close();
